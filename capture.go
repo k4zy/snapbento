@@ -35,21 +35,23 @@ func capture(args []string) error {
 	defer root.Close()
 	src := local{root}
 	list, listErr := previewCommand(src, "list", *target, "--all")
-	var render listing
-	var renderErr error
+	var methods []string
 	if listErr == nil {
-		var methods []string
 		methods, listErr = renderMethods(list)
-		if listErr == nil {
-			methods = append(methods, "--output="+filepath.Join(dir, "images"))
-			render, renderErr = previewCommand(src, "render", *target, methods...)
-		}
 	}
+	if listErr != nil {
+		return saveCapture(dir, src, manifest{
+			Scope: "android " + *target, Complete: false, Items: []entry{},
+			Problems: []string{listErr.Error()},
+		})
+	}
+	methods = append(methods, "--output="+filepath.Join(dir, "images"))
+	render, renderErr := previewCommand(src, "render", *target, methods...)
 	m := normalize(*target, dir, list, render)
 	// Even a successful JSON payload cannot override a process failure.
-	if err = errors.Join(listErr, renderErr); err != nil {
+	if renderErr != nil {
 		m.Complete = false
-		m.Problems = append(m.Problems, err.Error())
+		m.Problems = append(m.Problems, renderErr.Error())
 	}
 	if err = saveCapture(dir, src, m); err != nil {
 		return err
@@ -59,13 +61,16 @@ func capture(args []string) error {
 }
 
 func renderMethods(list listing) ([]string, error) {
-	if !list.Success || list.GlobalError != "" || len(list.Previews) == 0 || len(list.Previews) > maxItems {
-		return nil, errors.New("invalid or unsuccessful preview list")
+	if !list.Success || list.GlobalError != "" || len(list.Previews) == 0 {
+		return nil, errors.New(listFailure)
+	}
+	if len(list.Previews) > maxItems {
+		return nil, errors.New("too many previews (see list.json)")
 	}
 	var args []string
 	for _, p := range list.Previews {
 		if strings.TrimSpace(p.MethodFqn) == "" || strings.ContainsAny(p.MethodFqn, "\x00\r\n") {
-			return nil, errors.New("invalid preview method")
+			return nil, errors.New("invalid preview method (see list.json)")
 		}
 		args = append(args, "--fqn="+p.MethodFqn)
 	}
@@ -89,8 +94,14 @@ func previewCommand(src local, stage, target string, options ...string) (listing
 	cmd.Stdout, cmd.Stderr = out, log
 	runErr := errors.Join(cmd.Run(), out.Close(), log.Close())
 	payload, parseErr := readListing(src, name)
-	if err = errors.Join(runErr, parseErr); err != nil {
-		return payload, fmt.Errorf("android preview %s (see %s.log): %w", stage, stage, err)
+	if errors.Is(runErr, exec.ErrNotFound) {
+		return payload, fmt.Errorf("android preview %s: android not found on PATH", stage)
+	}
+	if runErr != nil {
+		return payload, fmt.Errorf("android preview %s failed (see %s and %s.log)", stage, name, stage)
+	}
+	if parseErr != nil {
+		return listing{}, fmt.Errorf("invalid preview %s output (see %s and %s.log)", stage, name, stage)
 	}
 	return payload, nil
 }

@@ -49,7 +49,10 @@ that ignore rules did not exclude PNGs. Capture requires a **new** directory
 under an existing parent. It runs `android --no-metrics preview list` with
 `--all --format=json`, then one JSON render with each distinct method FQN.
 Keep list.json, render.json and both .log files local. They can include
-paths and build details. Only manifest.json and images/ travel together.
+paths and build secrets. SnapBento keeps Android global error and issue
+messages in the raw files and reports fixed reasons with local file references.
+Regenerate any failed snapshots from older builds before sharing reports.
+Only manifest.json and images/ travel together.
 
 A nonzero process exit, malformed output, empty enumeration or failed image
 validation fails capture. When possible it writes `Complete: false` for

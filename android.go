@@ -23,6 +23,8 @@ type result struct {
 	Issues                          []struct{ Severity, Message string }
 }
 
+const listFailure = "list failed or empty (see list.json)"
+
 type listing struct {
 	Success     bool
 	GlobalError string
@@ -126,8 +128,12 @@ func normalize(target, dir string, l, r listing) manifest {
 			m.Problems = append(m.Problems, msg)
 		}
 	}
-	if !l.Success || !r.Success || l.GlobalError != "" || r.GlobalError != "" || len(l.Previews) == 0 || len(r.Results) == 0 {
-		fail("list/render failed or empty: " + l.GlobalError + " " + r.GlobalError)
+	// Android diagnostic text may contain build secrets. Keep it in raw files only.
+	if !l.Success || l.GlobalError != "" || len(l.Previews) == 0 {
+		fail(listFailure)
+	}
+	if !r.Success || r.GlobalError != "" || len(r.Results) == 0 {
+		fail("render failed or empty (see render.json)")
 	}
 	if len(l.Previews) > maxItems || len(r.Results) > maxItems {
 		fail("too many previews")
@@ -184,7 +190,7 @@ func normalize(target, dir string, l, r listing) manifest {
 		}
 		for _, issue := range x.Issues {
 			if strings.EqualFold(issue.Severity, "ERROR") {
-				item.Error = "render error: " + issue.Message
+				item.Error = "render error (see render.json)"
 			}
 		}
 		if item.Error != "" {

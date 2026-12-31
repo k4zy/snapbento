@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -48,6 +49,11 @@ func fakeAndroid() {
 		os.Exit(10)
 	}
 	if args[2] == "list" && slices.Equal(args[4:6], []string{"--all", "--format=json"}) {
+		if mode == "listGlobal" {
+			fmt.Fprintln(os.Stderr, "LOCAL_STDERR_CANARY")
+			fmt.Print(`{"success":false,"globalError":"LIST_SECRET_CANARY"}`)
+			os.Exit(1)
+		}
 		if mode == "badJSON" {
 			fmt.Print("{")
 			return
@@ -84,13 +90,21 @@ func fakeAndroid() {
 		}
 		r.Results = append(r.Results, result{MethodFqn: f, PreviewID: fmt.Sprintf("%s_%d", f, i), ImagePath: path})
 	}
+	fmt.Fprintln(os.Stderr, "LOCAL_STDERR_CANARY")
+	switch mode {
+	case "renderGlobal":
+		r.GlobalError = "RENDER_SECRET_CANARY"
+	case "issue":
+		r.Results[0].Issues = []struct{ Severity, Message string }{{"ERROR", "ISSUE_SECRET_CANARY"}}
+	}
 	json.NewEncoder(os.Stdout).Encode(r)
 	if mode == "renderExit" {
 		os.Exit(13)
 	}
 }
 
-func TestCapture(t *testing.T) {
+func installFakeAndroid(t *testing.T) string {
+	t.Helper()
 	dir := t.TempDir()
 	exe, e := os.Executable()
 	check(t, e)
@@ -103,6 +117,11 @@ func TestCapture(t *testing.T) {
 	check(t, os.WriteFile(filepath.Join(dir, name), data, 0700))
 	t.Setenv("PATH", dir)
 	t.Setenv("SNAPBENTO_TEST_ANDROID", "1")
+	return dir
+}
+
+func TestCapture(t *testing.T) {
+	dir := installFakeAndroid(t)
 	for _, mode := range []string{"ok", "listExit", "badJSON", "empty", "partial", "renderExit"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv("FAKE_MODE", mode)
@@ -130,10 +149,83 @@ func TestCapture(t *testing.T) {
 			}
 		})
 	}
-	if _, e = os.Stat("injected"); !os.IsNotExist(e) {
+	if _, e := os.Stat("injected"); !os.IsNotExist(e) {
 		t.Fatal("shell expansion")
 	}
 	if run([]string{"capture", "-target", ":app@debug;bad", "-out", filepath.Join(dir, "new")}) == nil {
 		t.Fatal("unsafe target")
+	}
+}
+
+func TestAndroidDiagnosticsStayLocal(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "snapbento.exe")
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	installFakeAndroid(t)
+	for _, tc := range []struct{ mode, stage, secret string }{
+		{"listGlobal", "list", "LIST_SECRET_CANARY"},
+		{"renderGlobal", "render", "RENDER_SECRET_CANARY"},
+		{"issue", "render", "ISSUE_SECRET_CANARY"},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			t.Setenv("FAKE_MODE", tc.mode)
+			dir := t.TempDir()
+			snapshot := filepath.Join(dir, "snapshot")
+			review := filepath.Join(dir, "review")
+			read := func(base, name string) string {
+				t.Helper()
+				b, err := os.ReadFile(filepath.Join(base, name))
+				check(t, err)
+				return string(b)
+			}
+			failCLI := func(args ...string) string {
+				t.Helper()
+				cmd := exec.Command(bin, args...)
+				var stdout, stderr bytes.Buffer
+				cmd.Stdout, cmd.Stderr = &stdout, &stderr
+				if err := cmd.Run(); err == nil || cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != 1 {
+					t.Fatalf("expected exit 1: %v", err)
+				}
+				if strings.Contains(stdout.String()+stderr.String(), "CANARY") {
+					t.Errorf("%s leaked diagnostics to console", args[0])
+				}
+				return stderr.String()
+			}
+			stderr := failCLI("capture", "-target", ":app@debug", "-out", snapshot)
+			raw := tc.stage + ".json"
+			if !strings.Contains(read(snapshot, raw), tc.secret) || !strings.Contains(read(snapshot, tc.stage+".log"), "LOCAL_STDERR_CANARY") {
+				t.Fatal("missing local diagnostics")
+			}
+			manifestJSON := read(snapshot, "manifest.json")
+			if strings.Contains(manifestJSON, "CANARY") || !strings.Contains(manifestJSON, `"Complete": false`) {
+				t.Error("expected sanitized incomplete manifest")
+			}
+			if !strings.Contains(stderr, raw) || !strings.Contains(manifestJSON, raw) {
+				t.Error("missing local file reference")
+			}
+			failCLI("compare", "-out", review, snapshot, snapshot)
+			for _, name := range []string{"index.html", "pr.html", "results.json"} {
+				if strings.Contains(read(review, name), "CANARY") {
+					t.Errorf("diagnostics leaked into %s", name)
+				}
+			}
+		})
+	}
+}
+
+// Manual import also normalizes list failures, even if render.json exists.
+func TestImportListDiagnostic(t *testing.T) {
+	dir := t.TempDir()
+	check(t, write(filepath.Join(dir, "list.json"), []byte(`{"success":false,"globalError":"IMPORT_CANARY"}`)))
+	check(t, write(filepath.Join(dir, "render.json"), []byte(`{"success":false}`)))
+	err := run([]string{"android", ":app@debug", dir})
+	if err == nil || strings.Contains(err.Error(), "CANARY") || !strings.Contains(err.Error(), "list.json") {
+		t.Fatal("expected sanitized list failure")
+	}
+	b, e := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	check(t, e)
+	if bytes.Contains(b, []byte("CANARY")) {
+		t.Fatal("manual import leaked list diagnostic")
 	}
 }
