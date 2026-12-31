@@ -1,0 +1,20 @@
+:root{--bg:#faf9f5;--ink:#24241e;--dim:#615e56;--line:#bbb9ae;--a:#933a21;--soft:#ebe9df}
+header{border-top:5px solid;padding:22px 0}
+h1,h2,.folio{font-family:Georgia,serif;font-weight:400}
+h1{font-size:clamp(30px,4vw,56px);letter-spacing:-.06em}
+h1 svg{display:none}
+header span{margin-right:auto}
+nav{border-top-color:var(--ink)}
+article{display:grid;grid-template-columns:19% 1fr;gap:3%;border-top:1px solid;padding:18px 0 44px}
+article>div{min-width:0}
+.folio{font-size:48px;color:var(--a);line-height:1;font-style:italic}
+h2{font-size:28px}
+figcaption{border-bottom:1px solid var(--line);padding-bottom:8px}
+@media(max-width:940px){
+ article{display:block}
+ aside{display:flex;gap:16px}
+ .meta{padding:0}
+ .folio{font-size:32px}
+ h2{font-size:23px}
+ header span{display:none}
+}
