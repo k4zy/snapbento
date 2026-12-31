@@ -1,44 +1,167 @@
+{{define "t"}}<span data-i="{{.}}">{{tr .}}</span>{{end -}}
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{.Title}} · SnapBento</title>
+<html lang="{{locale}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{if custom}}{{tr "custom"}}{{else if eq .Title "Visual review"}}{{tr "title"}}{{else}}{{.Title}}{{end}} · SnapBento</title>
 <style>
-*{box-sizing:border-box}body{font:15px/1.5 system-ui;margin:auto;max-width:1450px;background:#f3f5f7;color:#14263a;padding:clamp(10px,3vw,42px);overflow-wrap:anywhere}
-header{background:#122638;color:white;padding:24px;border-radius:18px}strong{letter-spacing:.14em;color:#92ead5;font-size:13px}
-h1{font-size:clamp(20px,3vw,32px);margin:6px 0}nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
-input,button{font:inherit;border:1px solid #cad3de;border-radius:10px;padding:8px 12px;background:white;color:inherit}
-input{flex:1;min-width:120px}button,img,summary{cursor:pointer}button[aria-pressed=true]{background:#166155;color:white}
-article{background:white;border:1px solid #dae1e7;border-radius:16px;padding:16px;margin:12px 0}
-h2{font-size:18px;margin:4px 0}small,summary{color:#536177}summary{padding:6px 0}b{color:#076252}
-[data-status=error] b,.warn{color:#aa2139}section{display:flex;gap:12px;justify-content:center;align-items:flex-start}
-figure{margin:0;flex:1;min-width:0;text-align:center}figcaption{padding:8px;color:#46586b;font-size:13px}
-img{display:block;max-width:100%;margin:auto;background:repeating-conic-gradient(#eee 0 25%,#fafafa 0 50%) 0/18px 18px;cursor:zoom-in}
-dialog{max-width:98vw;max-height:96vh;border:none;padding:10px;border-radius:12px}dialog::backdrop{background:#122638cc}dialog img{max-width:none;cursor:zoom-out}dialog button{position:sticky;top:0;left:0}
-@media(max-width:680px){section{overflow:auto;justify-content:flex-start;scroll-snap-type:x mandatory}figure{flex:0 0 94%;scroll-snap-align:start}article{padding:10px}button{font-size:13px}}
+:root{--sky:#edf7ff;--ink:#101c26;--muted:#536572;--line:#e1eaf0;--soft:#f2f6f9;--blue:#00649e;--lift:0 2px 9px -1px #00142814;--pad:clamp(16px,2vw,26px)}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1240px;padding:24px clamp(12px,4vw,48px) 64px;background:var(--sky);color:var(--ink);font:16px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif;overflow-wrap:anywhere}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.4;letter-spacing:-.02em}
+h2{font-size:18px;line-height:1.45;font-weight:600;margin:7px 0 2px}
+header,nav,.brand,.filters,.langs,.stats,.hint,button,label{display:flex;align-items:center;gap:8px}
+header,nav{justify-content:space-between;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:750;letter-spacing:-.045em}
+.langs{background:#dfeefa;padding:4px;border-radius:16px;gap:0}
+button,input{font:inherit;color:inherit;border:none;background:none}
+button,summary{cursor:pointer}
+button{border-radius:99px;padding:0 13px;min-height:40px;font-weight:600;justify-content:center}
+button:hover,summary:hover{color:var(--blue);background:var(--soft)}
+button[aria-pressed=true]{color:var(--blue);background:white;box-shadow:var(--lift)}
+.langs button{border-radius:12px;min-height:34px;font-size:14px}
+:focus-visible,label:focus-within{outline:3px solid #0773bd;outline-offset:3px}
+.intro{margin:30px 0 20px}
+.intro p{margin-top:5px}
+nav,.intro p,.hint,.stats,summary,figcaption,small{font-size:14px;color:var(--muted)}
+nav{margin-bottom:16px;gap:14px}
+.filters,.stats,.hint{flex-wrap:wrap}
+.filters{gap:3px}
+.filters button{gap:6px}
+em{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums}
+label{background:white;border-radius:16px;padding:0 14px;box-shadow:var(--lift);height:44px;min-width:0;flex:1;max-width:320px;flex-basis:230px}
+input{width:100%;min-width:0;height:100%;padding:0}
+input::placeholder{color:var(--muted)}
+input:focus-visible{outline:none}
+svg{flex:none}
+.hint{gap:2px 6px;margin:0 4px 15px}
+.dot:before{content:"";display:inline-block;width:9px;height:9px;background:#f0215c;border-radius:50%;margin-right:6px}
+article,.empty{background:white;border-radius:26px;box-shadow:var(--lift);padding:var(--pad);margin-bottom:18px}
+.stats{font-variant-numeric:tabular-nums;gap:6px 12px}
+b{color:var(--blue);background:#e6f5ff;border-radius:10px;padding:3px 10px;font-size:13px}
+[data-status=error] b,.warn{color:#982041;background:#fff1f4}
+.warn{padding:12px;border-radius:12px;margin:12px 0}
+summary{width:fit-content;padding:5px 0;border-radius:6px}
+small{display:block;user-select:all}
+article[data-status=unchanged]{padding-block:12px;margin-bottom:9px;border-radius:18px}
+section{display:flex;align-items:flex-start;gap:16px;margin-top:12px}
+figure{flex:1;min-width:0;text-align:center;border:1px solid var(--line);border-radius:16px;padding:0 8px 8px}
+figcaption{border-radius:15px 15px 0 0;margin:0 -8px 8px;padding:10px 4px;background:var(--soft);font-variant-numeric:tabular-nums}
+figcaption span{color:var(--ink);font-weight:600;margin-right:6px}
+[data-kind=Diff] figcaption span:before{content:"";display:inline-block;background:#f0215c;width:8px;height:8px;border-radius:50%;margin-right:6px}
+img{display:block;max-width:100%;margin:auto;background:repeating-conic-gradient(#e9edf0 0 25%,#fff 0 50%) 0/18px 18px}
+.interactive figure img{cursor:zoom-in}
+img:focus-visible{outline-offset:-4px}
+dialog{max-width:96vw;max-height:94vh;border:0;border-radius:20px;padding:12px}
+dialog::backdrop{background:#102535b8}
+dialog img{max-width:none;cursor:zoom-out}
+dialog button{position:sticky;top:0;left:0;background:white;box-shadow:var(--lift);margin-bottom:10px}
+[hidden],.swipe,body:not(.interactive) :is(.langs,label,.zoom){display:none}
+body:not(.interactive) .filters button{pointer-events:none;opacity:1}
+@media(max-width:940px){label{max-width:none;flex-basis:100%}}
+@media(max-width:680px){
+ body{padding-top:16px}
+ .brand{font-size:17px;gap:5px}.brand svg{width:28px}
+ .langs button{font-size:13px;padding:0 8px}
+ .intro{margin:22px 0 14px}
+ .filters{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+ .filters button{padding:0 2px;font-size:13px;gap:4px}
+ article{border-radius:20px}h2{font-size:16px}
+ section{overflow:auto;scroll-snap-type:x mandatory;gap:10px}
+ figure{flex:0 0 92%;scroll-snap-align:start}figure:only-child{flex-basis:100%}
+ .swipe{display:inline}
+}
 </style>
-<header><strong>▦ SNAPBENTO</strong><h1>{{.Title}}</h1>{{.Scope}} · {{len .Cards}} images
-<div>{{.Counts.Changed}} changed · {{.Counts.New}} new · {{.Counts.Deleted}} deleted · {{.Counts.Unchanged}} unchanged · {{.Counts.Error}} errors</div></header>
-{{range .Problems}}<p class="warn">{{.}}</p>{{end}}
-<p>{{if .Summary}}Summary only · Image budget exceeded. Open index.html in the full report for all images.{{else}}{{if .Compact}}Reduced previews · Unchanged images omitted. Full resolution in index.html. {{end}}Pink marks changed pixels. Swipe across narrow cards. Select an image to zoom.{{end}}</p>
-<nav><input type="search" aria-label="Find preview" placeholder="Find a preview…"><button aria-pressed="true">all</button><button>changed</button><button>new</button><button>deleted</button><button>error</button><button>unchanged</button></nav>
-<main>{{range .Cards}}
+<body>
+<header>
+<div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="white">
+<rect width="36" height="36" rx="11" fill="#169ce5"/><rect x="7" y="8" width="9" height="20" rx="3"/><rect x="19" y="8" width="10" height="8" rx="3"/><rect x="19" y="19" width="10" height="9" rx="3" fill="#a9eaff"/></svg>SnapBento</div>
+<div class="langs" role="group" aria-label="{{tr "language"}}"><button lang="ja">日本語</button><button lang="en">English</button></div>
+</header>
+<div class="intro">
+<h1>{{template "t" "title"}}</h1>
+{{if custom}}<p>{{template "t" "custom"}}</p>{{else if ne .Title "Visual review"}}<p>{{.Title}}</p>{{end}}
+<p>{{template "t" "scope"}} · <strong>{{.Scope}}</strong></p>
+</div>
+{{if .Problems}}<div class="warn">{{template "t" "incomplete"}}{{range .Problems}}<p>{{.}}</p>{{end}}</div>{{end}}
+<nav aria-label="{{tr "filters"}}">
+<div class="filters">
+<button disabled data-mode="all" aria-pressed="true">{{template "t" "all"}} <em>{{len .Cards}}</em></button>
+<button disabled data-mode="changed">{{template "t" "changed"}} <em>{{.Counts.Changed}}</em></button>
+<button disabled data-mode="new">{{template "t" "new"}} <em>{{.Counts.New}}</em></button>
+<button disabled data-mode="deleted">{{template "t" "deleted"}} <em>{{.Counts.Deleted}}</em></button>
+<button disabled data-mode="error">{{template "t" "error"}} <em>{{.Counts.Error}}</em></button>
+<button disabled data-mode="unchanged">{{template "t" "unchanged"}} <em>{{.Counts.Unchanged}}</em></button>
+</div>
+<label><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="{{tr "search"}}" placeholder="{{tr "search"}}"></label>
+</nav>
+{{if .Summary}}<p class="warn">{{template "t" "summary"}}</p>{{else}}
+<div class="hint">{{if .Compact}}{{template "t" "compact"}}{{end}}<span class="dot">{{template "t" "pink"}}</span><span class="zoom">{{template "t" "zoom"}}</span><span class="swipe">{{template "t" "swipe"}}</span></div>{{end}}
+<main>
+<p role="status" class="empty" {{if .Cards}}hidden>{{template "t" "empty"}}{{else}}>{{template "t" "none"}}{{end}}</p>
+{{range .Cards}}
 <article data-status="{{.Status}}">
-{{if eq .Status "unchanged"}}<details><summary>{{.Name}} · unchanged</summary>{{else}}
-<b>{{.Status}}</b> {{if .Resized}} · Resized{{end}}{{if .Changed}} · {{.Changed}} / {{.Total}} pixels · {{printf "%.2f" .Percent}}%{{end}}
+{{if eq .Status "unchanged"}}<details><summary>{{.Name}} · {{template "t" .Status}}</summary>{{else}}
+<div class="stats"><b>{{template "t" .Status}}</b>{{if .Resized}}{{template "t" "resized"}}{{end}}{{if .Changed}}<strong>{{printf "%.2f" .Percent}}%</strong> <span>{{.Changed}} / {{.Total}} {{template "t" "pixels"}}</span>{{end}}</div>
 <h2>{{.Name}}</h2>{{end}}
-<details><summary>Preview ID</summary><small>{{.ID}}</small></details>{{if .Error}}<p class="warn">{{.Error}}</p>{{end}}
-<section>{{range .Pictures}}<figure><figcaption>{{.Label}} · {{.Width}} × {{.Height}}</figcaption>
-{{if not $.Summary}}{{if $.Compact}}{{if .Small}}<img loading="lazy" tabindex="0" alt="{{.Label}}" src="{{.Small}}">{{end}}{{else}}<img loading="lazy" tabindex="0" alt="{{.Label}}" src="{{.Full}}">{{end}}{{end}}</figure>{{end}}</section>
+<details><summary>{{template "t" "id"}}</summary><small>{{.ID}}</small></details>
+{{if .Error}}<div class="warn">{{template "t" .Issue}}<p>{{template "t" "details"}} · {{.Error}}</p></div>{{end}}
+{{if $.Summary}}<p>{{range .Pictures}}{{template "t" .Label}} {{.Width}} × {{.Height}} px {{end}}</p>{{else}}
+<section>{{range .Pictures}}<figure data-kind="{{.Label}}"><figcaption>{{template "t" .Label}} {{.Width}} × {{.Height}} px</figcaption>
+{{if $.Compact}}{{if .Small}}<img loading="lazy" alt="{{tr .Label}}" src="{{.Small}}">{{end}}{{else}}<img loading="lazy" alt="{{tr .Label}}" src="{{.Full}}">{{end}}</figure>{{end}}</section>{{end}}
 {{if eq .Status "unchanged"}}</details>{{end}}</article>{{end}}</main>
-<dialog><button>Close ×</button><img alt="Expanded review"></dialog>
+<dialog aria-label="{{tr "large"}}"><button>{{template "t" "close"}} ×</button><img alt="{{tr "large"}}"></dialog>
 <script>
-const q=document.querySelector('input'),buttons=document.querySelectorAll('nav button'),cards=document.querySelectorAll('article'),modal=document.querySelector('dialog');
+const labels={{labels}}, q=document.querySelector('input'), modal=document.querySelector('dialog');
+const modes=document.querySelectorAll('[data-mode]'), cards=document.querySelectorAll('article');
+const languages=document.querySelectorAll('.langs button'), images=document.querySelectorAll('figure img');
 let mode='all';
-function filter(){for(const c of cards)c.hidden=(mode!=='all'&&c.dataset.status!==mode)||!c.textContent.toLowerCase().includes(q.value.toLowerCase())}
+function filter(){
+  let count=0;
+  for(const c of cards){
+    c.hidden=(mode!=='all'&&c.dataset.status!==mode)||!c.textContent.toLowerCase().includes(q.value.trim().toLowerCase());
+    if(!c.hidden) count++;
+  }
+  document.querySelector('.empty').hidden=count>0;
+}
+function language(lang){
+  document.documentElement.lang=lang;
+  const tr=key=>labels[key][lang==='ja'?1:0];
+  for(const b of languages)b.setAttribute('aria-pressed',b.lang===lang);
+  for(const el of document.querySelectorAll('[data-i]'))el.textContent=tr(el.dataset.i);
+  {{if custom}}document.title=tr('custom')+' · SnapBento';{{else if eq .Title "Visual review"}}document.title=tr('title')+' · SnapBento';{{end}}
+  q.placeholder=tr('search');
+  q.setAttribute('aria-label',tr('search'));
+  document.querySelector('.langs').setAttribute('aria-label',tr('language'));
+  document.querySelector('nav').setAttribute('aria-label',tr('filters'));
+  modal.setAttribute('aria-label',tr('large'));
+  for(const im of images){
+    im.alt=tr(im.parentElement.dataset.kind);
+    im.setAttribute('aria-label',im.alt+' · '+im.closest('article').querySelector('small').textContent+' · '+tr('zoom'));
+  }
+  filter();
+}
+for(const b of languages)b.onclick=()=>language(b.lang);
 q.oninput=filter;
-for(const b of buttons)b.onclick=()=>{mode=b.textContent;for(const x of buttons)x.setAttribute('aria-pressed',String(x===b));filter()};
-for(const im of document.querySelectorAll('section img')){
-im.onclick=()=>{const large=modal.querySelector('img');large.src=im.src;large.width=Math.max(im.naturalWidth,im.clientWidth*2);modal.showModal();modal.scrollTo(0,0)};
-im.onkeydown=e=>{if(e.key==='Enter')im.click()};
+for(const b of modes)b.disabled=false;
+for(const b of modes)b.onclick=()=>{
+  mode=b.dataset.mode;
+  for(const x of modes)x.setAttribute('aria-pressed',x===b);
+  filter();
+};
+for(const im of images){
+  im.tabIndex=0;
+  im.setAttribute('role','button');
+  im.onclick=()=>{
+    const large=modal.querySelector('img');
+    large.src=im.src;
+    large.alt=im.alt;
+    large.width=Math.max(im.naturalWidth,im.clientWidth*2);
+    modal.showModal();
+    modal.scrollTo(0,0);
+  };
+  im.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();im.click()}};
 }
 modal.onclick=()=>modal.close();
-</script></html>
+language({{if auto}}/^ja(-|$)/i.test(navigator.language)?'ja':'en'{{else}}document.documentElement.lang{{end}});
+document.body.classList.add('interactive');
+</script></body></html>

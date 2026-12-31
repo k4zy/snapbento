@@ -21,6 +21,21 @@ ID and a repository-relative baseline directory. Git reads regular blobs without
 checking out files or invoking a shell. Branch storage works through refs.
 Cloud storage and Maestro capture are outside this MVP.
 
+## Reading the report
+
+Both HTML files work offline. By default a Japanese browser opens the report
+in Japanese and other browsers use English. Choose 日本語 or English to switch
+without resetting the query or status filter. Use `compare -lang ja` or
+`-lang en` to set the initial language explicitly. Without JavaScript, the
+static comparison uses that language (English for `auto`). Add `-title-ja`
+alongside `-title` for a Japanese version of your heading. IDs, scope,
+raw diagnostics, CLI output and results.json stay unchanged.
+
+Search by name or ID. Swipe across tiles on narrow screens. Press Enter or
+Space on an image to enlarge it and Escape to return. Pink marks changes.
+In pr.html, dimensions refer to the source images. Open the full index.html
+for original pixels and unchanged images.
+
 ## Android
 
 From an Android-ready shell with Go, Bash, Python 3, Android CLI preview packs,

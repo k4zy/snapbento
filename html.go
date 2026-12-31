@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"html/template"
+	"maps"
 	"path/filepath"
 )
 
@@ -13,6 +14,10 @@ import (
 var page string
 
 func (r report) save(dir string) error {
+	return r.saveLanguage(dir, "auto", "")
+}
+
+func (r report) saveLanguage(dir, language, titleJA string) error {
 	b, e := json.MarshalIndent(r, "", "  ")
 	if e != nil {
 		return e
@@ -20,7 +25,27 @@ func (r report) save(dir string) error {
 	if e = write(filepath.Join(dir, "results.json"), b); e != nil {
 		return e
 	}
-	t, e := template.New("report").Parse(page)
+	locale := "en"
+	if language == "ja" {
+		locale = "ja"
+	}
+	texts := labels
+	if titleJA != "" {
+		texts = maps.Clone(labels)
+		texts["custom"] = [2]string{r.Title, titleJA}
+	}
+	tr := func(key string) string {
+		pair := texts[key]
+		if locale == "ja" {
+			return pair[1]
+		}
+		return pair[0]
+	}
+	t, e := template.New("report").Funcs(template.FuncMap{
+		"tr": tr, "locale": func() string { return locale }, "auto": func() bool { return language == "auto" },
+		"labels": func() map[string][2]string { return texts },
+		"custom": func() bool { return titleJA != "" },
+	}).Parse(page)
 	if e != nil {
 		return e
 	}
