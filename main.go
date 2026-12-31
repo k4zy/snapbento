@@ -1,0 +1,71 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+func write(path string, b []byte) error {
+	f, e := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0644)
+	if e != nil {
+		return e
+	}
+	_, e = f.Write(b)
+	return errors.Join(e, f.Close())
+}
+
+func run(args []string) error {
+	if len(args) == 3 && args[0] == "android" {
+		return android(args[2], args[1])
+	}
+	if len(args) == 0 || args[0] != "compare" {
+		return errors.New("usage: snapbento android :module@variant DIR | snapbento compare [flags] BEFORE AFTER")
+	}
+	flags := flag.NewFlagSet("compare", flag.ContinueOnError)
+	ref := flags.String("git", "", "read BEFORE from this git ref")
+	merge := flags.Bool("merge-base", false, "use common ancestor with HEAD")
+	out := flags.String("out", "review", "new output directory")
+	title := flags.String("title", "Visual review", "report heading")
+	if e := flags.Parse(args[1:]); e != nil {
+		return e
+	}
+	if flags.NArg() != 2 || (*merge && *ref == "") || len(*title) > 240 {
+		return errors.New("expected BEFORE AFTER, -merge-base requires -git")
+	}
+	a, closeA, e := openInput(flags.Arg(0), *ref, *merge)
+	if e != nil {
+		return e
+	}
+	defer closeA()
+	b, closeB, e := openInput(flags.Arg(1), "", false)
+	if e != nil {
+		return e
+	}
+	defer closeB()
+	report, e := compare(a, b)
+	if e != nil {
+		return e
+	}
+	report.Title = *title
+	if e = os.Mkdir(*out, 0755); e != nil {
+		return e
+	}
+	if e = report.save(filepath.Clean(*out)); e != nil {
+		return e
+	}
+	fmt.Printf("%+v\n", report.Counts)
+	if report.Counts.Error > 0 || len(report.Problems) > 0 {
+		return errors.New("review incomplete, see report")
+	}
+	return nil
+}
+
+func main() {
+	if e := run(os.Args[1:]); e != nil && !errors.Is(e, flag.ErrHelp) {
+		fmt.Fprintln(os.Stderr, e)
+		os.Exit(1)
+	}
+}
