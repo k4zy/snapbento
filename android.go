@@ -23,6 +23,8 @@ type result struct {
 	Issues                          []struct{ Severity, Message string }
 }
 
+const listFailure = "list failed or empty (see list.json)"
+
 type listing struct {
 	Success     bool
 	GlobalError string
@@ -32,8 +34,14 @@ type listing struct {
 
 var suffix = regexp.MustCompile(`_([0-9]+)\.png$`)
 
+var targetPattern = regexp.MustCompile(`^(:[\w.-]+)+@[\w.-]+$`)
+
+func validTarget(target string) bool {
+	return len("android "+target) <= 256 && targetPattern.MatchString(target)
+}
+
 func android(dir, target string) error {
-	if !regexp.MustCompile(`^:[\w.:-]+@[\w.-]+$`).MatchString(target) {
+	if !validTarget(target) {
 		return errors.New("expected :module@variant")
 	}
 	root, e := os.OpenRoot(dir)
@@ -41,20 +49,11 @@ func android(dir, target string) error {
 		return e
 	}
 	defer root.Close()
-	parse := func(p string) (listing, error) {
-		b, e := (local{root}).read(p, maxJSON)
-		if e != nil {
-			return listing{}, e
-		}
-		var l listing
-		e = json.Unmarshal(b, &l)
-		return l, e
-	}
-	list, e := parse("list.json")
+	list, e := readListing(local{root}, "list.json")
 	if e != nil {
 		return e
 	}
-	render, e := parse("render.json")
+	render, e := readListing(local{root}, "render.json")
 	if e != nil {
 		return e
 	}
@@ -63,7 +62,21 @@ func android(dir, target string) error {
 		return e
 	}
 	m := normalize(target, abs, list, render)
-	m.validateCapture(local{root})
+	return saveCapture(dir, local{root}, m)
+}
+
+func readListing(src local, path string) (listing, error) {
+	b, err := src.read(path, maxJSON)
+	if err != nil {
+		return listing{}, err
+	}
+	var l listing
+	err = json.Unmarshal(b, &l)
+	return l, err
+}
+
+func saveCapture(dir string, src local, m manifest) error {
+	m.validateCapture(src)
 	b, e := json.MarshalIndent(m, "", "  ")
 	if e != nil {
 		return e
@@ -115,8 +128,12 @@ func normalize(target, dir string, l, r listing) manifest {
 			m.Problems = append(m.Problems, msg)
 		}
 	}
-	if !l.Success || !r.Success || l.GlobalError != "" || r.GlobalError != "" || len(l.Previews) == 0 || len(r.Results) == 0 {
-		fail("list/render failed or empty: " + l.GlobalError + " " + r.GlobalError)
+	// Android diagnostic text may contain build secrets. Keep it in raw files only.
+	if !l.Success || l.GlobalError != "" || len(l.Previews) == 0 {
+		fail(listFailure)
+	}
+	if !r.Success || r.GlobalError != "" || len(r.Results) == 0 {
+		fail("render failed or empty (see render.json)")
 	}
 	if len(l.Previews) > maxItems || len(r.Results) > maxItems {
 		fail("too many previews")
@@ -173,7 +190,7 @@ func normalize(target, dir string, l, r listing) manifest {
 		}
 		for _, issue := range x.Issues {
 			if strings.EqualFold(issue.Severity, "ERROR") {
-				item.Error = "render error: " + issue.Message
+				item.Error = "render error (see render.json)"
 			}
 		}
 		if item.Error != "" {

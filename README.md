@@ -3,6 +3,24 @@
 Compare Android Compose previews or PNG directories in one offline HTML report.
 Go 1.25+ and the standard library. Git is needed for ref baselines. No dedicated screenshot tests or running emulator for the Android example.
 
+## Capture your app
+
+From a trusted Android project root with Android CLI 1.1.17205650 and
+its preview and Gradle packs, JDK 21 and the project SDK on a prepared
+machine, run the installed binary (or put a local Go build on PATH).
+
+```sh
+snapbento --version
+snapbento capture -target :app@debug -out candidate
+# With snapshots already tracked at the branch point
+snapbento compare -git origin/main -merge-base snapshots candidate
+```
+
+[Set up a baseline, GitHub Actions or Bitrise](docs/ci.md), including
+private installation for the planned v0.1.0. Capture calls Android directly
+for one list and one batch render. It needs neither Python nor an emulator.
+Only use a successful capture with `Complete: true` as a baseline.
+
 ## Try it
 
 ```sh
@@ -38,7 +56,7 @@ for original pixels and unchanged images.
 
 ## Android
 
-From an Android-ready shell with Go, Bash, Python 3, Android CLI preview packs,
+From an Android-ready shell with Go, Bash, Android CLI preview packs,
 SDK 37.0, build tools 36.0.0 and JDK 21, run the command below.
 Pin Android CLI 1.1.17205650 to reproduce the measurements. Use only
 trusted Android projects because the build executes project code.
@@ -55,7 +73,7 @@ come from the Android Open Source Project under [Apache 2.0](https://github.com/
 On macOS arm64 with Android CLI 1.1.17205650 we saw 31 distinct methods, 51
 images, five changed and 46 equal. Device, fonts, time and tools may affect results.
 
-To use your own project, adapt the capture function in the script. For each
+For manual import of existing Android CLI data, for each
 new snapshot directory, save successful Android CLI list JSON as list.json,
 render all listed FQNs in one invocation into images/, save render.json,
 then run `snapbento android :module@variant DIR` before moving the folder.
@@ -107,8 +125,8 @@ the top-left aligned union. No perceptual tolerance or color profile conversion.
   fixtures. The standard Actions artifact full-review contains both reports
   and JSON for download. A separate same-repo job uses pull-requests write
   to publish pr.html as a [PR artifact](https://docs.github.com/en/rest/pulls/artifacts)
-  and compares its readback to the request. Replace the synthetic comparison
-  with the capture script and adjust the upload path for an Android runner.
+  and compares its readback to the request. For Android projects use the
+  [consumer examples](docs/ci.md).
   This example trusts same-repo contributors who can change the workflow
   and the uploaded HTML. For untrusted branches, require approval and a
   trusted publishing workflow. Never run PR code with publish credentials.

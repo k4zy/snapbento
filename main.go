@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 )
 
+var version = "dev"
+
 func write(path string, b []byte) error {
 	f, e := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0644)
 	if e != nil {
@@ -18,11 +20,18 @@ func write(path string, b []byte) error {
 }
 
 func run(args []string) error {
+	if len(args) == 1 && (args[0] == "--version" || args[0] == "version") {
+		fmt.Println(version)
+		return nil
+	}
+	if len(args) > 0 && args[0] == "capture" {
+		return capture(args[1:])
+	}
 	if len(args) == 3 && args[0] == "android" {
 		return android(args[2], args[1])
 	}
 	if len(args) == 0 || args[0] != "compare" {
-		return errors.New("usage: snapbento android :module@variant DIR | snapbento compare [flags] BEFORE AFTER")
+		return errors.New("usage: snapbento --version | snapbento capture -target :module@variant -out DIR | snapbento android :module@variant DIR | snapbento compare [flags] BEFORE AFTER")
 	}
 	flags := flag.NewFlagSet("compare", flag.ContinueOnError)
 	ref := flags.String("git", "", "read BEFORE from this git ref")

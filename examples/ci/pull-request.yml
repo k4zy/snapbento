@@ -1,0 +1,45 @@
+name: Android visual review
+on: pull_request
+permissions: {}
+jobs:
+  review:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.actor != 'dependabot[bot]'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/reusable-capture.yml
+    with:
+      target: ':app@debug'
+      baseline: snapshots
+      version: v0.1.0
+    secrets:
+      SNAPBENTO_TOKEN: ${{ secrets.SNAPBENTO_TOKEN }}
+
+  publish:
+    needs: review
+    if: needs.review.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: snapbento-review
+          path: review
+      - name: Publish PR HTML as data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/pulls/$PR/artifacts"
+          jq -n --arg sha "$HEAD_SHA" --rawfile body review/pr.html \
+            '{type:"embedded_html",body:$body,commit_oid:$sha}' > "$RUNNER_TEMP/request.json"
+          number=$(gh api -X PUT "$api/snapbento" --input "$RUNNER_TEMP/request.json" --jq .number)
+          gh api "$api/$number" | jq -e --slurpfile expected "$RUNNER_TEMP/request.json" \
+            '(.artifact // .) | {type,body,commit_oid} == $expected[0]'
