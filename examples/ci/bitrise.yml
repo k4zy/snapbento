@@ -1,0 +1,33 @@
+# Copy these steps after trusted PR head checkout with full history.
+steps:
+  - script@1.2.1:
+      title: SnapBento visual review
+      inputs:
+        - content: |-
+            #!/usr/bin/env bash
+            set -euo pipefail
+            work=$(mktemp -d)
+            (
+              cd "$work"
+              export GH_TOKEN="${SNAPBENTO_TOKEN:?private release read token required}"
+              gh release download v0.1.0 -R k4zy/snapbento -p install.sh
+              bash install.sh --version v0.1.0 --bin-dir "$work/bin"
+            )
+            unset SNAPBENTO_TOKEN GH_TOKEN
+            cd "$BITRISE_SOURCE_DIR"
+            test "$(git rev-parse --is-shallow-repository)" = false
+            test "$(android --no-metrics --version)" = 1.1.17205650
+            base="refs/remotes/origin/${BITRISEIO_GIT_BRANCH_DEST:?PR destination required}"
+            git merge-base "$base" HEAD >/dev/null
+            "$work/bin/snapbento" capture -target :app@debug -out "$work/current"
+            "$work/bin/snapbento" compare -git "$base" -merge-base \
+              -out "$work/review" snapshots "$work/current"
+            cp "$work/review/index.html" "$BITRISE_DEPLOY_DIR/snapbento.html"
+            cp "$work/review/pr.html" "$BITRISE_DEPLOY_DIR/snapbento-pr.html"
+            cp "$work/review/results.json" "$BITRISE_DEPLOY_DIR/snapbento.json"
+  - deploy-to-bitrise-io@3.0.0:
+      is_always_run: false
+      inputs:
+        - deploy_path: "$BITRISE_DEPLOY_DIR"
+        - is_enable_public_page: "false"
+        - notify_user_groups: ""

@@ -32,8 +32,14 @@ type listing struct {
 
 var suffix = regexp.MustCompile(`_([0-9]+)\.png$`)
 
+var targetPattern = regexp.MustCompile(`^(:[\w.-]+)+@[\w.-]+$`)
+
+func validTarget(target string) bool {
+	return len("android "+target) <= 256 && targetPattern.MatchString(target)
+}
+
 func android(dir, target string) error {
-	if !regexp.MustCompile(`^:[\w.:-]+@[\w.-]+$`).MatchString(target) {
+	if !validTarget(target) {
 		return errors.New("expected :module@variant")
 	}
 	root, e := os.OpenRoot(dir)
@@ -41,20 +47,11 @@ func android(dir, target string) error {
 		return e
 	}
 	defer root.Close()
-	parse := func(p string) (listing, error) {
-		b, e := (local{root}).read(p, maxJSON)
-		if e != nil {
-			return listing{}, e
-		}
-		var l listing
-		e = json.Unmarshal(b, &l)
-		return l, e
-	}
-	list, e := parse("list.json")
+	list, e := readListing(local{root}, "list.json")
 	if e != nil {
 		return e
 	}
-	render, e := parse("render.json")
+	render, e := readListing(local{root}, "render.json")
 	if e != nil {
 		return e
 	}
@@ -63,7 +60,21 @@ func android(dir, target string) error {
 		return e
 	}
 	m := normalize(target, abs, list, render)
-	m.validateCapture(local{root})
+	return saveCapture(dir, local{root}, m)
+}
+
+func readListing(src local, path string) (listing, error) {
+	b, err := src.read(path, maxJSON)
+	if err != nil {
+		return listing{}, err
+	}
+	var l listing
+	err = json.Unmarshal(b, &l)
+	return l, err
+}
+
+func saveCapture(dir string, src local, m manifest) error {
+	m.validateCapture(src)
 	b, e := json.MarshalIndent(m, "", "  ")
 	if e != nil {
 		return e
