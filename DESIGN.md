@@ -3,8 +3,8 @@ version: alpha
 name: SnapBento Visual Review (Sidebar Split-Pane)
 description: >-
   Light, friendly, high-clarity visual regression review system for SnapBento,
-  adapting the polished SnapBento token system into a reg-cli-inspired left-sidebar
-  split-pane workspace for focused single-preview inspection.
+  adapting the polished SnapBento token system into a left-sidebar
+  anchor-navigation workspace where all included previews remain continuously visible.
 ---
 
 # SnapBento Visual Review Design System
@@ -133,8 +133,8 @@ motion:
 ## 5. Component Principles
 
 - **Header & Language Switcher**: Single-line desktop header with the SnapBento bento-mark wordmark, report title/scope, and the segmented `日本語 / English` control on the right.
-- **Left Sidebar (`aside.sidebar`)**: Sticky, independently scrolling navigation rail (`clamp(272px, 26vw, 340px)`) housing the search input, status filter pills with `tabular-nums` counts, and selectable preview rows with status dots, preview names, and percentage deltas. Defaults to selecting the first `changed` preview. In compact PR reports (`pr.html`), unchanged items without embedded images are omitted from the clickable list and replaced with a truthful omitted-count notice.
-- **Detail Stage (`main.stage`)**: Displays only the currently selected preview alongside Previous/Next controls (`↑`/`↓` or `J`/`K` keyboard shortcuts), status badge, pixel delta, collapsible `Preview ID`, and Before/After/Diff frames.
+- **Left Sidebar (`aside.sidebar`)**: Sticky, independently scrolling navigation rail (`clamp(272px, 26vw, 340px)`) housing the search input, status filter pills with `tabular-nums` counts, and anchor-linked preview rows with status dots, preview names, and percentage deltas. Search and status filters narrow only the sidebar list; tapping an item scrolls the main pane smoothly (respecting `prefers-reduced-motion`) to that preview and updates `aria-current`. In compact PR reports (`pr.html`), unchanged items without embedded images are omitted from the clickable list and replaced with a truthful omitted-count notice.
+- **Content Stream (`main.stage`)**: Always renders all included previews in deterministic order (never hidden by sidebar filters), without top Previous/Next pager controls. Each article includes `scroll-margin-top`, status badge, pixel delta, collapsible `Preview ID`, and Before/After/Diff frames.
 - **Screenshot Frames (`figure`)**: Friendly rounded outer frame (`14px`) with a dedicated `figcaption` header bar (`border-bottom: 1px solid var(--border-subtle)`), inner padding (`8px` side/bottom) around square-cornered images so **every original screenshot and diff pixel remains 100% visible and unclipped**, subtle checkerboard backing for transparent PNGs, and a soft rose-tinted frame accent on `Diff` panels so changed-pixel maps stand out naturally.
 - **Zoom Lightbox (`dialog`)**: High-clarity modal with subtle backdrop blur, sticky Close button, square-cornered full-resolution image (no `border-radius` clipping), and keyboard (`Enter`/`Space`/`Escape`) support.
-- **Responsive Breakpoints**: Desktop (`1280px`) two-column split-pane; Foldable/Tablet (`700px`) and Mobile (`390px`) single-column layout with a collapsible `Previews` selector panel above the detail stage, always-accessible Previous/Next controls, and horizontal scroll-snap screenshot comparison on narrow viewports (`<= 680px`).
+- **Responsive Breakpoints**: Desktop (`1280px`) two-column layout; Foldable/Tablet (`700px`) and Mobile (`390px`) single-column layout with a sticky `Previews` toggle bar that opens the sidebar list, closes it upon selection while scrolling to the target preview without jumping focus back to the top, and horizontal scroll-snap screenshot comparison on narrow viewports (`<= 680px`).

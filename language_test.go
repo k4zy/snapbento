@@ -78,10 +78,18 @@ func TestCompactOmitsUnchangedGhosts(t *testing.T) {
 	if !strings.Contains(fullHTML, `data-status="unchanged"`) || !strings.Contains(fullHTML, "same.png") {
 		t.Fatal("full report missing unchanged item")
 	}
-	if strings.Contains(compactHTML, `class="item" data-idx="1"`) || strings.Contains(compactHTML, "same.png") {
+	if strings.Contains(compactHTML, `class="item" href="#p-1"`) || strings.Contains(compactHTML, "same.png") {
 		t.Fatal("compact report leaked ghost unchanged item")
 	}
 	if !strings.Contains(compactHTML, "omitted") || !strings.Contains(compactHTML, "diff.png") {
 		t.Fatal("compact report missing omitted notice or changed item")
+	}
+	for _, html := range []string{fullHTML, compactHTML} {
+		if strings.Contains(html, `id="prev-btn"`) || strings.Contains(html, `id="next-btn"`) || strings.Contains(html, `class="pager"`) {
+			t.Fatal("stale pager controls present")
+		}
+		if !strings.Contains(html, `class="item" href="#p-0"`) || !strings.Contains(html, `id="p-0"`) || !strings.Contains(html, `class="list-empty"`) {
+			t.Fatal("missing anchor navigation or sidebar empty state")
+		}
 	}
 }
