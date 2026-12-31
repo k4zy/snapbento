@@ -37,6 +37,12 @@ var labels = map[string][2]string{
 	"incomplete": {"Some previews are missing. Check the capture log.", "プレビューがそろっていません。撮影ログをご確認ください。"},
 	"failed":     {"Couldn’t compare this preview. Check the source images and capture log.", "比較できませんでした。元の画像と撮影ログをご確認ください。"},
 	"details":    {"Diagnostic details", "エラーの詳細"},
+	"prev":       {"Previous", "前へ"},
+	"next":       {"Next", "次へ"},
+	"sidebar":    {"Preview list", "プレビュー一覧"},
+	"toggleList": {"Previews", "一覧"},
+	"omitted":    {"unchanged previews omitted in compact PR report. Open index.html to view all.", "件の変更なしプレビューは縮小版では省略されています。すべて確認するには index.html を開いてください。"},
+	"shortcuts":  {"Use ↑/↓ or J/K to switch previews.", "↑/↓ または J/K で切り替えできます。"},
 }
 
 // Keep the original diagnostic alongside a localized explanation.

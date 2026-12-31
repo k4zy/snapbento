@@ -61,3 +61,27 @@ func TestJapaneseSummary(t *testing.T) {
 		t.Fatal("lost original")
 	}
 }
+
+func TestCompactOmitsUnchangedGhosts(t *testing.T) {
+	setup(t)
+	fixture(t, "a/same.png", 2, 2, 1)
+	fixture(t, "b/same.png", 2, 2, 1)
+	fixture(t, "a/diff.png", 2, 2, 1)
+	fixture(t, "b/diff.png", 2, 2, 9)
+	check(t, run([]string{"compare", "-out", "out", "a", "b"}))
+	full, e := os.ReadFile("out/index.html")
+	check(t, e)
+	compact, e := os.ReadFile("out/pr.html")
+	check(t, e)
+	fullHTML, _, _ := strings.Cut(string(full), "<script>")
+	compactHTML, _, _ := strings.Cut(string(compact), "<script>")
+	if !strings.Contains(fullHTML, `data-status="unchanged"`) || !strings.Contains(fullHTML, "same.png") {
+		t.Fatal("full report missing unchanged item")
+	}
+	if strings.Contains(compactHTML, `class="item" data-idx="1"`) || strings.Contains(compactHTML, "same.png") {
+		t.Fatal("compact report leaked ghost unchanged item")
+	}
+	if !strings.Contains(compactHTML, "omitted") || !strings.Contains(compactHTML, "diff.png") {
+		t.Fatal("compact report missing omitted notice or changed item")
+	}
+}
