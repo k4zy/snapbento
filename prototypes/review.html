@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SnapBento @KEY@</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;padding:0 clamp(16px,4vw,64px) 48px;max-width:1560px}
+header,nav,.row,.tools,.steps,.tabs,h1{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav,.row,.steps{justify-content:space-between}
+header{padding:12px 0}
+h1,h2,p,figure{margin:0}
+h1{font-size:23px;letter-spacing:-.04em;line-height:1.2}
+h1 svg{width:24px;fill:var(--a)}
+h2{font-size:21px;line-height:1.3;letter-spacing:-.025em}
+small,summary,.hint,figcaption,.sub,header span{font-size:13px;color:var(--dim)}
+button,input,select{font:inherit;color:inherit;background:none;border:0;min-height:48px;min-width:48px;padding:0 10px}
+button,select,summary{cursor:pointer}
+select,option,input{background:var(--bg)}
+button:hover,summary:hover{background:var(--soft)}
+button[aria-pressed=true],strong,.accent{color:var(--a);font-weight:700}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+nav{border-block:1px solid var(--line);padding:5px 0}
+.tabs{gap:0;font-size:13px}
+.tabs button[aria-pressed=true]{box-shadow:inset 0 -3px var(--a)}
+input{width:min(100%,252px);border-bottom:1px solid var(--dim);font-size:16px}
+input::placeholder{color:var(--dim)}
+.hint{padding:12px 0}
+.hint:before,.diff:before{content:'';display:inline-block;width:9px;height:9px;background:#f0215c;margin-right:6px}
+summary{padding:13px 4px;min-height:48px;width:fit-content}
+details small{display:block;user-select:all}
+.pictures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+figure:only-child{grid-column:1/-1;max-width:430px;width:100%;margin:auto}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;margin:10px 0}
+figcaption b{color:var(--ink)}
+.zoom{display:block;cursor:zoom-in;width:100%;padding:0;background:var(--soft)}
+img{display:block;max-width:100%;object-fit:contain;margin:auto}
+.zoom img{width:100%;max-height:72vh}
+dialog{background:var(--bg);color:inherit;border:1px solid var(--line);max-width:96vw;max-height:94dvh;padding:10px}
+dialog::backdrop{background:#080a0ed9}
+dialog img{max-width:none;cursor:zoom-out}
+dialog button{position:sticky;left:0;top:0;background:var(--bg);border:1px solid var(--dim)}
+article{min-width:0}
+.steps button{font-weight:600}
+.mode{display:none}
+.meta{padding:12px 0}
+.meta p{margin-top:6px;color:var(--dim)}
+[hidden]{display:none!important}
+@media(max-width:660px){
+ header{gap:2px}header span{order:3;width:100%}
+ h1{font-size:19px;gap:6px}
+ nav{gap:2px}input{width:100%}
+ nav .tabs{width:100%;justify-content:space-between}
+ button{padding:0 6px}
+ .pictures{grid-template-columns:1fr}
+ .mode{display:flex;justify-content:center}
+ .pictures figure:not(.chosen){display:none}
+ .pictures figure{grid-column:1}
+ .hint{padding:8px 0}
+}
+@STYLE@
+</style>
+<body>
+<header><h1><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 2h9v20H1zM13 2h10v8H13zM13 13h10v9H13z"/></svg>SnapBento</h1><span></span><div class="tabs"><button lang="ja" data-lang="ja">日本語</button><button lang="en" data-lang="en">English</button></div></header>
+<nav><div class="tabs" id="filters"></div><input type="search"></nav>
+<div class="row"><div class="hint"></div><small role="status"></small></div>
+<main></main>
+<dialog><button></button><img alt=""></dialog>
+<script>
+const {cards,Scope,compact}=@DATA@
+const key='@KEY@', $=s=>document.querySelector(s), main=$('main'), q=$('input'), modal=$('dialog')
+let ja=navigator.language.startsWith('ja'), filter=key==='D'?'changed':'all', pos=0, mode=1, open=false, wide=false, proof=1, list=[]
+const t=(j,e)=>ja?j:e
+const status=s=>({all:t('すべて','All'),changed:t('変更','Changed'),unchanged:t('変更なし','Unchanged')})[s]
+const label=i=>[t('変更前','Before'),t('変更後','After'),t('差分','Diff'),t('同一','Identical')][i]
+const num=i=>String(i+1).padStart(2,'0')
+const pct=c=>c.Percent.toFixed(2)+'%'
+const button=(action,text,state,attr='')=>'<button data-action="'+action+'" '+(state===undefined?'':'aria-pressed="'+state+'" ')+attr+'>'+text+'</button>'
+const title=c=>c.name.split('_')[0].split(' [')[0].replace('Preview','').replace(/([a-z])([A-Z])/g,'$1 $2')
+const variant=c=>c.name.includes(' theme')?c.name.split('_')[1]:c.Pictures[0].Width+' × '+c.Pictures[0].Height
+const describe=c=>title(c)+' · '+variant(c)
+const sequence=[2,3,4,0,1,...cards.slice(5).map((_,i)=>i+5)].map(i=>cards[i])
+function modes(action,value){
+ return '<div class="tabs '+(action==='mode'?'mode':'')+'">'+[0,1,2].map(i=>button(action+i,label(i),value===i)).join('')+'</div>'
+}
+function meta(c){
+ return '<div class="meta"><h2>'+title(c)+'</h2><p>'+variant(c)+' · <strong>'+status(c.Status)+(c.Changed?' '+pct(c):'')+'</strong></p>'+
+ (c.Changed?'<small>'+c.Changed.toLocaleString('en')+' / '+c.Total.toLocaleString('en')+' px'+(c.Resized?' · '+t('サイズ変更','Resized'):'')+'</small>':'')+
+ '<details><summary>'+t('比較 ID','Comparison ID')+'</summary><small>'+c.ID+'</small></details></div>'
+}
+function pictures(c){
+ return (c.Changed?modes('mode',mode):'')+'<div class="pictures">'+c.Pictures.map((p,i)=>{
+ const name=label(c.Changed?i:3)
+ return '<figure class="'+(!c.Changed||i===mode?'chosen':'')+'"><figcaption><b class="'+(i===2?'diff':'')+'">'+name+'</b>'+p.Width+' × '+p.Height+'</figcaption>'+
+ button('zoom'+cards.indexOf(c)+'-'+i,'<img alt="'+name+' · '+describe(c)+'" src="'+p.src+'">',undefined,'class="zoom" aria-label="'+t('拡大','Zoom')+' · '+name+' · '+describe(c)+'"')+'</figure>'
+ }).join('')+'</div>'
+}
+const steps=()=>'<div class="steps">'+button('prev','← '+t('前へ','Prev'))+'<b>'+num(pos)+' / '+list.length+'</b>'+button('next',t('次へ','Next')+' →')+'</div>'
+function thumb(c,i){
+ const p=c.Pictures[proof]||c.Pictures[0]
+ return button('pick'+i,'<img alt="" src="'+p.src+'"><span>'+title(c)+'<small>'+variant(c)+'</small></span><strong>'+(c.Changed?pct(c):'＝')+'</strong>',key==='B'?pos===i:undefined,'class="thumb" aria-label="'+describe(c)+' · '+status(c.Status)+(c.Changed?' '+pct(c):'')+'"')
+}
+function content(){
+ const c=list[pos]
+ if(!list.length)return ''
+ if(!c && key!=='E')return ''
+ const detail=c?'<article>'+meta(c)+pictures(c)+'</article>':''
+ switch(key){
+ case 'A':return list.map((x,i)=>'<article><aside><div class="folio">'+num(i)+'</div>'+meta(x)+'</aside><div>'+(x.Changed?pictures(x):'<details><summary>'+t('画像を見る','View image')+'</summary>'+pictures(x)+'</details>')+'</div></article>').join('')
+ case 'B':return '<aside>'+list.map(thumb).join('')+'</aside><div class="inspect">'+steps()+detail+'</div>'
+ case 'C':return open?'<div class="row">'+button('back','↖ '+t('一覧に戻る','Contact sheet'))+steps()+'</div>'+detail:
+ '<div class="row"><h2>'+t('コンタクトシート','Contact sheet')+'</h2>'+modes('proof',proof)+'</div><div class="sheet">'+list.map(thumb).join('')+'</div>'
+ case 'D':return '<div class="row">'+steps()+button('wide',wide?t('標準表示','Standard'):t('ワイド表示','Wide view'),wide)+'</div>'+detail+'<div class="track">'+list.map((x,i)=>button('jump'+i,num(i),pos===i,'aria-label="'+describe(x)+'"')).join('')+'</div>'
+ case 'E':return list.map((x,i)=>'<section>'+button('fold'+i,'<span>'+title(x)+'<small>'+variant(x)+'</small></span><strong>'+status(x.Status)+(x.Changed?' '+pct(x):'')+'</strong>'+(i===pos?'−':'+'),undefined,'class="fold" aria-expanded="'+(pos===i)+'"')+
+ (i===pos?'<article>'+pictures(x)+meta(x)+'</article>':'')+'</section>').join('')
+ }
+}
+function render(focus){
+ document.documentElement.lang=ja?'ja':'en'
+ document.title='SnapBento '+key+' · '+t('画像比較','Visual review')
+ document.body.classList.toggle('wide',wide)
+ $('header span').textContent=Scope
+ for(const b of document.querySelectorAll('[data-lang]'))b.setAttribute('aria-pressed',b.lang===document.documentElement.lang)
+ q.placeholder=t('名前・ID で検索','Search by name or ID')
+ q.setAttribute('aria-label',q.placeholder)
+ $('nav').setAttribute('aria-label',t('絞り込み','Filters'))
+ $('#filters').innerHTML=['all','changed','unchanged'].map(s=>button(s,status(s)+' '+cards.filter(c=>s==='all'||s===c.Status).length,filter===s)).join('')
+ $('.hint').textContent=t('ピンクは変更箇所','Pink marks changes')+' · '+(compact?t('縮小版','Preview'):t('原寸版','Originals'))+' · '+(key==='C'&&!open?t('選んで比較','Select to compare'):t('画像で拡大','Click to zoom'))
+ list=sequence.filter(c=>(filter==='all'||filter===c.Status)&&(c.ID+' '+describe(c)).toLowerCase().includes(q.value.trim().toLowerCase()))
+ $('[role=status]').textContent=list.length?list.length+t(' 件',' results')+(key==='D'?' · ← →':''):t('該当なし','No matches')
+ main.innerHTML=content()
+ const target=focus&&$('[data-action="'+focus+'"]')
+ if(target)target.focus({preventScroll:true})
+ const current=$('.thumb[aria-pressed=true],.track [aria-pressed=true]')
+ if(current)current.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+function reset(){pos=0;open=false;wide=false;render()}
+q.oninput=reset
+function act(a,b){
+ if(a.startsWith('zoom')){
+ const [i,j]=a.slice(4).split('-'),im=$('dialog img')
+ im.src=cards[i].Pictures[j].src
+ im.alt=b.querySelector('img').alt
+ im.width=Math.max(cards[i].Pictures[j].Width,b.clientWidth*2)
+ $('dialog button').textContent=t('閉じる','Close')+' ×'
+ modal.setAttribute('aria-label',im.alt)
+ modal.showModal();modal.scrollTo(0,0);return
+ }
+ let focus=a
+ if(['all','changed','unchanged'].includes(a)){filter=a;pos=0;open=false;wide=false}
+ if(a==='prev'||a==='next')pos=(pos+(a==='prev'?-1:1)+list.length)%list.length
+ if(a.startsWith('pick')||a.startsWith('jump')){pos=+a.slice(4);if(key==='C'){open=true;focus='back';mode=proof}}
+ if(a.startsWith('fold'))pos=pos===+a.slice(4)?-1:+a.slice(4)
+ if(a==='back'){open=false;focus='pick'+pos}
+ if(a==='wide')wide=!wide
+ if(a.startsWith('proof'))proof=+a.slice(5)
+ if(a.startsWith('mode')){
+ mode=+a.slice(4)
+ for(const el of document.querySelectorAll('.mode')){
+ Array.from(el.children).forEach((x,i)=>x.setAttribute('aria-pressed',i===mode))
+ Array.from(el.nextElementSibling.children).forEach((x,i)=>x.classList.toggle('chosen',i===mode))
+ }
+ return
+ }
+ render(focus)
+ if(a==='back'||a.startsWith('fold'))$('[data-action="'+focus+'"]').scrollIntoView({block:a==='back'?'center':'start'})
+ else if((key==='C'&&open)||a.startsWith('jump'))window.scrollTo(0,0)
+}
+document.onclick=e=>{
+ const b=e.target.closest('button')
+ if(modal.open){modal.close();return}
+ if(b?.dataset.lang){ja=b.lang==='ja';render()}
+ if(b?.dataset.action)act(b.dataset.action,b)
+}
+document.onkeydown=e=>{
+ if(modal.open||e.target===q||e.altKey||e.metaKey||e.ctrlKey)return
+ if(e.key==='Escape'&&open)act('back')
+ if($('.steps')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();act(e.key==='ArrowLeft'?'prev':'next')}
+}
+render()
+</script></body></html>
