@@ -1,0 +1,59 @@
+name: Release
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      CGO_ENABLED: '0'
+      GOTOOLCHAIN: local
+      VERSION: ${{ github.event_name == 'push' && github.ref_name || 'v0.1.0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - run: go test ./... && go vet ./...
+      - run: python3 scripts/release.py "$VERSION" dist
+      - run: bash scripts/release-test.sh dist "$VERSION"
+      - name: Check embedded version before release
+        if: github.event_name == 'push'
+        run: |
+          tar -xzf dist/snapbento_linux_amd64.tar.gz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/snapbento" --version | grep -Fx -e "$VERSION" -e "snapbento $VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: dist
+      - run: cd dist && sha256sum --check SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "SnapBento $GITHUB_REF_NAME" --generate-notes dist/*
