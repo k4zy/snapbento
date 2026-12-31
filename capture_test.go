@@ -14,8 +14,8 @@ import (
 )
 
 func TestVersion(t *testing.T) {
-	for _, v := range []string{"dev", "v0.1.0"} {
-		bin := filepath.Join(t.TempDir(), "snapbento.exe")
+	for _, v := range []string{"dev", "v0.1.1"} {
+		bin := filepath.Join(t.TempDir(), "bnt.exe")
 		args := []string{"build", "-o", bin}
 		if v != "dev" {
 			args = append(args, "-ldflags", "-X main.version="+v)
@@ -158,7 +158,7 @@ func TestCapture(t *testing.T) {
 }
 
 func TestAndroidDiagnosticsStayLocal(t *testing.T) {
-	bin := filepath.Join(t.TempDir(), "snapbento.exe")
+	bin := filepath.Join(t.TempDir(), "bnt.exe")
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}

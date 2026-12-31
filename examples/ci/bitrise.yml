@@ -10,8 +10,8 @@ steps:
             (
               cd "$work"
               export GH_TOKEN="${SNAPBENTO_TOKEN:?private release read token required}"
-              gh release download v0.1.0 -R k4zy/snapbento -p install.sh
-              bash install.sh --version v0.1.0 --bin-dir "$work/bin"
+              gh release download v0.1.1 -R k4zy/snapbento -p install.sh
+              bash install.sh --version v0.1.1 --bin-dir "$work/bin"
             )
             unset SNAPBENTO_TOKEN GH_TOKEN
             cd "$BITRISE_SOURCE_DIR"
@@ -19,8 +19,8 @@ steps:
             test "$(android --no-metrics --version)" = 1.1.17205650
             base="refs/remotes/origin/${BITRISEIO_GIT_BRANCH_DEST:?PR destination required}"
             git merge-base "$base" HEAD >/dev/null
-            "$work/bin/snapbento" capture -target :app@debug -out "$work/current"
-            "$work/bin/snapbento" compare -git "$base" -merge-base \
+            "$work/bin/bnt" capture -target :app@debug -out "$work/current"
+            "$work/bin/bnt" compare -git "$base" -merge-base \
               -out "$work/review" snapshots "$work/current"
             cp "$work/review/index.html" "$BITRISE_DEPLOY_DIR/snapbento.html"
             cp "$work/review/pr.html" "$BITRISE_DEPLOY_DIR/snapbento-pr.html"

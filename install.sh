@@ -36,8 +36,11 @@ fi
 
 [[ $bin_dir = /* ]] || bin_dir="$PWD/$bin_dir"
 mkdir -p "$bin_dir"
-dest="$bin_dir/snapbento"
-[[ ! -d $dest && ! -L $dest ]] || die "refusing directory or symlink at $dest"
+dest="$bin_dir/bnt"
+legacy="$bin_dir/snapbento"
+receipt="$bin_dir/.snapbento-bnt.sha256"
+member=bnt
+if [[ $version = v0.1.0 ]]; then member=snapbento; fi
 # Stage on the destination filesystem so the last rename is atomic.
 tmp=$(mktemp -d "$bin_dir/.snapbento.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -49,9 +52,31 @@ expected=$(awk -v file="$asset" '$2 == file {print $1}' "$tmp/SHA256SUMS")
 [[ $expected =~ ^[a-f0-9]{64}$ ]] || die 'missing, duplicate or invalid checksum'
 actual=$("${hash[@]}" < "$tmp/$asset")
 [[ ${actual%% *} = "$expected" ]] || die 'SHA256 mismatch'
-[[ $(tar -tzf "$tmp/$asset") = snapbento ]] || die 'unexpected archive contents'
-tar -xOzf "$tmp/$asset" snapbento > "$tmp/snapbento"
-[[ -s $tmp/snapbento ]] || die 'empty binary'
-chmod 755 "$tmp/snapbento"
-mv -f "$tmp/snapbento" "$dest"
+[[ $(tar -tzf "$tmp/$asset") = "$member" ]] || die 'unexpected archive contents'
+tar -xOzf "$tmp/$asset" "$member" > "$tmp/bnt"
+[[ -s $tmp/bnt ]] || die 'empty binary'
+chmod 755 "$tmp/bnt"
+
+# Only replace an unchanged binary installed by this script. Never run it.
+digest() {
+  local sum
+  sum=$("${hash[@]}" < "$1") || return 1
+  echo "${sum%% *}"
+}
+digest "$tmp/bnt" > "$tmp/receipt"
+if [[ -e $dest || -L $dest || -e $receipt || -L $receipt ]]; then
+  [[ -f $dest && ! -L $dest && -f $receipt && ! -L $receipt ]] &&
+    digest "$dest" | cmp -s - "$receipt" ||
+    die "refusing unmanaged or modified $dest or $receipt, use a fresh --bin-dir"
+  mv -f "$tmp/bnt" "$dest"
+  mv -f "$tmp/receipt" "$receipt"
+else
+  ln "$tmp/bnt" "$dest"
+  ln "$tmp/receipt" "$receipt"
+fi
+if [[ ! -e $legacy && ! -L $legacy ]]; then
+  ln -s bnt "$legacy"
+elif [[ ! -L $legacy || $(readlink "$legacy") != bnt ]]; then
+  printf 'Leaving existing %s untouched. Use %s for this version.\n' "$legacy" "$dest" >&2
+fi
 printf 'Installed SnapBento %s at %s\n' "$version" "$dest"

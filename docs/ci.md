@@ -10,19 +10,22 @@ project Gradle wrapper before starting. No emulator or Python required.
 
 ## Install and capture
 
-After the first private v0.1.0 release, use authenticated GitHub CLI on
-macOS or Linux. For now you can build from source with Go 1.25+ using
-`go build -o "$HOME/.local/bin/snapbento" .` in the SnapBento checkout.
-Put that directory on PATH. The CI examples require the release assets.
+The examples require the private v0.1.1 assets and authenticated GitHub
+CLI on macOS or Linux. Until release, build with Go 1.25+ in the SnapBento
+checkout using `go build -o bnt .` and put the build directory on PATH.
+For [v0.1.0](install.md), the reusable workflow also accepts an explicit
+`version: v0.1.0` and links the original executable as `bnt` in its fresh
+directory. For Bitrise with the original v0.1.0 installer, set both version
+references to v0.1.0 and use `"$work/bin/snapbento"` for both commands.
 
 ```bash
 set -euo pipefail
 work=$(mktemp -d)
-gh release download v0.1.0 -R k4zy/snapbento -p install.sh -D "$work"
+gh release download v0.1.1 -R k4zy/snapbento -p install.sh -D "$work"
 # Review the installer from the trusted release first.
-bash "$work/install.sh" --version v0.1.0 --bin-dir "$HOME/.local/bin"
+bash "$work/install.sh" --version v0.1.1 --bin-dir "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
-snapbento --version
+bnt --version
 ```
 
 For other private consumers create a secret named `SNAPBENTO_TOKEN` with
@@ -36,7 +39,7 @@ From the Android repository root, choose the module and variant once.
 ```bash
 set -euo pipefail
 work=$(mktemp -d)
-snapbento capture -target :app@debug -out "$work/current"
+bnt capture -target :app@debug -out "$work/current"
 mkdir snapshots
 cp -R "$work/current/manifest.json" "$work/current/images" snapshots/
 git add snapshots/manifest.json snapshots/images
@@ -67,8 +70,8 @@ On a feature branch with full history and a current origin/main, run:
 ```bash
 set -euo pipefail
 work=$(mktemp -d)
-snapbento capture -target :app@debug -out "$work/current"
-snapbento compare -git origin/main -merge-base -out "$work/review" snapshots "$work/current"
+bnt capture -target :app@debug -out "$work/current"
+bnt compare -git origin/main -merge-base -out "$work/review" snapshots "$work/current"
 echo "$work/review/index.html"
 ```
 

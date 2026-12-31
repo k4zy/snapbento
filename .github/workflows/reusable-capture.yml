@@ -10,7 +10,7 @@ on:
         default: snapshots
       version:
         type: string
-        default: v0.1.0
+        default: v0.1.1
     secrets:
       SNAPBENTO_TOKEN:
         required: true
@@ -41,6 +41,9 @@ jobs:
           cd "$work"
           gh release download "$VERSION" -R k4zy/snapbento -p install.sh
           bash install.sh --version "$VERSION" --bin-dir "$work/bin"
+          if [[ $VERSION == v0.1.0 ]]; then
+            ln -s snapbento "$work/bin/bnt"
+          fi
           echo "work=$work" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,8 +60,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(android --no-metrics --version)" = 1.1.17205650
-          "$WORK/bin/snapbento" capture -target "$TARGET" -out "$WORK/current"
-          "$WORK/bin/snapbento" compare -git "$BASE" -merge-base -out "$WORK/review" "$BASELINE" "$WORK/current"
+          "$WORK/bin/bnt" capture -target "$TARGET" -out "$WORK/current"
+          "$WORK/bin/bnt" compare -git "$BASE" -merge-base -out "$WORK/review" "$BASELINE" "$WORK/current"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.install.outcome == 'success'
         with:
