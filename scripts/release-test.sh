@@ -11,9 +11,9 @@ trap 'rm -rf "$tmp"' EXIT
   [[ $(wc -l < SHA256SUMS) -eq 7 ]]
   for arch in amd64 arm64; do
     zip=snapbento_windows_$arch.zip
-    [[ $(unzip -Z1 "$zip") = snapbento.exe ]]
-    unzip -p "$zip" > "$tmp/snapbento.exe"
-    file "$tmp/snapbento.exe" | grep PE32
+    [[ $(unzip -Z1 "$zip") = bnt.exe ]]
+    unzip -p "$zip" > "$tmp/bnt.exe"
+    file "$tmp/bnt.exe" | grep PE32
   done
 )
 mkdir "$tmp/mock"
@@ -50,8 +50,8 @@ reject() {
 while read -r system machine target; do
   want="snapbento_$target.tar.gz"
   install_cli
-  [[ -x $bin/snapbento ]]
-  tar -xOzf "$assets/$want" snapbento | cmp - "$bin/snapbento"
+  [[ -x $bin/bnt && $(readlink "$bin/snapbento") = bnt ]]
+  tar -xOzf "$assets/$want" bnt | cmp - "$bin/snapbento"
   file "$bin/snapbento"
 done <<'TARGETS'
 Darwin x86_64 darwin_amd64
@@ -61,7 +61,7 @@ Linux aarch64 linux_arm64
 TARGETS
 
 system=Linux machine=aarch64
-echo old > "$bin/snapbento"
+cp "$bin/bnt" "$tmp/original"
 for fault in download corrupt missing duplicate; do
   export fault
   reject install_cli
@@ -70,11 +70,26 @@ unset fault
 system=FreeBSD reject install_cli
 machine=i386 reject install_cli
 reject bash "$assets/install.sh" --version '../bad' --bin-dir "$bin"
-[[ $(cat "$bin/snapbento") = old ]]
+cmp "$bin/bnt" "$tmp/original"
 [[ -z $(find "$bin" -name '.snapbento.*') ]]
-mkdir "$tmp/blocked"
-ln -s "$bin/snapbento" "$tmp/blocked/snapbento"
-bin="$tmp/blocked" reject install_cli
+mkdir "$tmp/blocked" "$tmp/dangling" "$tmp/occupied" "$tmp/directory" "$tmp/directory/bnt"
+ln -s "$bin/bnt" "$tmp/blocked/bnt"
+ln -s missing "$tmp/dangling/bnt"
+printf 'unrelated' > "$tmp/occupied/bnt"
+chmod +x "$tmp/occupied/bnt"
+for target in blocked dangling occupied directory; do
+  bin="$tmp/$target" reject install_cli
+done
+[[ $(cat "$tmp/occupied/bnt") = unrelated ]]
+echo modified > "$bin/bnt"
+reject install_cli
+[[ $(cat "$bin/bnt") = modified ]]
+bin="$tmp/native"
+mkdir "$bin"
+echo old > "$bin/snapbento"
+install_cli
+[[ $(cat "$bin/snapbento") = old ]]
+bin="$tmp/fresh"
 
 system=$(uname -s)
 machine=$(uname -m)
@@ -84,6 +99,27 @@ case "$machine" in
 esac
 want="snapbento_$(echo "$system" | tr A-Z a-z)_$arch.tar.gz"
 install_cli
-"$bin/snapbento" compare -help
-"$bin/snapbento" compare -out "$tmp/review" testdata/before testdata/after
-test -s "$tmp/review/index.html"
+go test -c -o "$tmp/mock/android" .
+for cli in bnt snapbento; do
+  [[ $("$bin/$cli" --version) = "$version" ]]
+  "$bin/$cli" --help | grep -F 'usage: bnt '
+  "$bin/$cli" compare -help 2>&1 | grep -F 'Usage of bnt compare'
+  "$bin/$cli" capture -help 2>&1 | grep -F 'Usage of bnt capture'
+  PATH="$tmp/mock:$PATH" SNAPBENTO_TEST_ANDROID=1 "$bin/$cli" capture -target :app@debug -out "$tmp/$cli"
+  "$bin/$cli" compare -out "$tmp/review-$cli" testdata/before testdata/after
+  test -s "$tmp/review-$cli/index.html"
+done
+"$bin/bnt" compare -out "$tmp/captures" "$tmp/bnt" "$tmp/snapbento"
+
+# Simulate the original single-member archive, then upgrade in place.
+mkdir "$tmp/legacy"
+printf 'legacy' > "$tmp/legacy/snapbento"
+tar -czf "$tmp/legacy/$want" -C "$tmp/legacy" snapbento
+(cd "$tmp/legacy" && shasum -a 256 "$want" > SHA256SUMS)
+cp "$assets/install.sh" "$tmp/legacy/"
+version=v0.1.0 reject install_cli
+assets="$tmp/legacy" reject install_cli
+assets="$tmp/legacy" version=v0.1.0 install_cli
+[[ $(cat "$bin/snapbento") = legacy ]]
+install_cli
+[[ $("$bin/snapbento" --version) = "$version" ]]

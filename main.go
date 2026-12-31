@@ -19,7 +19,13 @@ func write(path string, b []byte) error {
 	return errors.Join(e, f.Close())
 }
 
+const usage = "usage: bnt --version | bnt capture -target :module@variant -out DIR | bnt android :module@variant DIR | bnt compare [flags] BEFORE AFTER"
+
 func run(args []string) error {
+	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h" || args[0] == "help") {
+		fmt.Println(usage)
+		return nil
+	}
 	if len(args) == 1 && (args[0] == "--version" || args[0] == "version") {
 		fmt.Println(version)
 		return nil
@@ -31,9 +37,9 @@ func run(args []string) error {
 		return android(args[2], args[1])
 	}
 	if len(args) == 0 || args[0] != "compare" {
-		return errors.New("usage: snapbento --version | snapbento capture -target :module@variant -out DIR | snapbento android :module@variant DIR | snapbento compare [flags] BEFORE AFTER")
+		return errors.New(usage)
 	}
-	flags := flag.NewFlagSet("compare", flag.ContinueOnError)
+	flags := flag.NewFlagSet("bnt compare", flag.ContinueOnError)
 	ref := flags.String("git", "", "read BEFORE from this git ref")
 	merge := flags.Bool("merge-base", false, "use common ancestor with HEAD")
 	out := flags.String("out", "review", "new output directory")

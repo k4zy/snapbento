@@ -12,14 +12,14 @@ import (
 )
 
 func capture(args []string) error {
-	flags := flag.NewFlagSet("capture", flag.ContinueOnError)
+	flags := flag.NewFlagSet("bnt capture", flag.ContinueOnError)
 	target := flags.String("target", "", "Android :module@variant")
 	out := flags.String("out", "", "new snapshot directory")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
 	if flags.NArg() != 0 || !validTarget(*target) || *out == "" {
-		return errors.New("expected capture -target :module@variant -out NEW_DIR")
+		return errors.New("expected bnt capture -target :module@variant -out NEW_DIR")
 	}
 	dir, err := filepath.Abs(*out)
 	if err != nil {

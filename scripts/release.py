@@ -31,13 +31,15 @@ def package(binary, target):
 def build(version, output):
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", version):
         sys.exit("expected vMAJOR.MINOR.PATCH")
+    if version == "v0.1.0":
+        sys.exit("v0.1.0 uses the original snapbento archive layout")
     output.mkdir()
     shutil.copyfile("install.sh", output / "install.sh")
     with tempfile.TemporaryDirectory() as tmp:
         for system in ("darwin", "linux", "windows"):
             for arch in ("amd64", "arm64"):
                 windows = system == "windows"
-                binary = Path(tmp) / ("snapbento.exe" if windows else "snapbento")
+                binary = Path(tmp) / ("bnt.exe" if windows else "bnt")
                 env = dict(os.environ, GOOS=system, GOARCH=arch, CGO_ENABLED="0")
                 subprocess.run(["go", "build", "-trimpath", "-buildvcs=false",
                                 "-ldflags", f"-X main.version={version}",

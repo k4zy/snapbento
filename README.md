@@ -10,26 +10,27 @@ its preview and Gradle packs, JDK 21 and the project SDK on a prepared
 machine, run the installed binary (or put a local Go build on PATH).
 
 ```sh
-snapbento --version
-snapbento capture -target :app@debug -out candidate
+bnt --version
+bnt capture -target :app@debug -out candidate
 # With snapshots already tracked at the branch point
-snapbento compare -git origin/main -merge-base snapshots candidate
+bnt compare -git origin/main -merge-base snapshots candidate
 ```
 
 [Set up a baseline, GitHub Actions or Bitrise](docs/ci.md), including
-private installation for the planned v0.1.0. Capture calls Android directly
-for one list and one batch render. It needs neither Python nor an emulator.
+installation for the planned private v0.1.1 release. See
+[installation and compatibility](docs/install.md) for the `snapbento` alias
+and v0.1.0 pins. Capture calls Android directly for one list and one batch render. It needs neither Python nor an emulator.
 Only use a successful capture with `Complete: true` as a baseline.
 
 ## Try it
 
 ```sh
 go test ./... && go vet ./...
-go build -o snapbento .
-./snapbento compare testdata/before testdata/after
+go build -o bnt .
+./bnt compare testdata/before testdata/after
 # Open review/index.html locally
-./snapbento compare -git HEAD -out direct testdata/before testdata/after
-./snapbento compare -git origin/main -merge-base -out fork snapshots candidate
+./bnt compare -git HEAD -out direct testdata/before testdata/after
+./bnt compare -git origin/main -merge-base -out fork snapshots candidate
 ```
 
 Each output directory must be new. The last command assumes a tracked
@@ -76,7 +77,7 @@ images, five changed and 46 equal. Device, fonts, time and tools may affect resu
 For manual import of existing Android CLI data, for each
 new snapshot directory, save successful Android CLI list JSON as list.json,
 render all listed FQNs in one invocation into images/, save render.json,
-then run `snapbento android :module@variant DIR` before moving the folder.
+then run `bnt android :module@variant DIR` before moving the folder.
 Import validates each PNG before declaring a capture complete. Use exact
 path spelling and a separate regular file for each preview. Import and
 comparison reject missing files and aliases, including hard links across
