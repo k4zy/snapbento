@@ -146,7 +146,7 @@ func gitTree(ref, dir string, merge bool) (tree, error) {
 			return nil, e
 		}
 	}
-	b, e = git(maxJSON, "ls-tree", "-rz", strings.TrimSpace(string(b))+":"+dir)
+	b, e = git(maxJSON, "ls-tree", "--full-tree", "-rz", strings.TrimSpace(string(b))+":"+dir)
 	if e != nil {
 		return nil, e
 	}
@@ -165,6 +165,55 @@ func gitTree(ref, dir string, merge bool) (tree, error) {
 	return t, nil
 }
 
+// Require exact directory entries even on case- or normalization-insensitive
+// filesystems. Different names may also resolve to the same local inode.
+// Git blobs may share an object ID for independent, pixel-identical files.
+func (m *manifest) checkPaths(s source, names []string) {
+	listed := make(map[string]bool, len(names))
+	for _, name := range names {
+		listed[name] = true
+	}
+	seen := map[string]int{}
+	physical := make([]os.FileInfo, len(m.Items))
+	for i := range m.Items {
+		item := &m.Items[i]
+		if item.Error != "" {
+			continue
+		}
+		p := item.Path
+		if !valid(p) {
+			item.Error = "missing or unsafe image path: " + p
+			continue
+		}
+		if j, ok := seen[p]; ok {
+			item.Error = "duplicate image path"
+			m.Items[j].Error = item.Error
+			continue
+		}
+		seen[p] = i
+		if l, ok := s.(local); ok {
+			info, e := l.Lstat(p)
+			if e != nil || !info.Mode().IsRegular() {
+				item.Error = "missing or irregular image"
+				continue
+			}
+			for j, prev := range physical[:i] {
+				if prev != nil && os.SameFile(prev, info) {
+					item.Error = "multiple paths reference one image"
+					m.Items[j].Error = item.Error
+					break
+				}
+			}
+			physical[i] = info
+		}
+		// A differently spelled alias can still resolve through Lstat. Check
+		// spelling after inode comparison so both conflicting rows are flagged.
+		if !listed[p] && item.Error == "" {
+			item.Error = "image path not in inventory: " + p
+		}
+	}
+}
+
 func load(s source) (manifest, error) {
 	names, e := s.names()
 	if e != nil {
@@ -181,9 +230,10 @@ func load(s source) (manifest, error) {
 			if e = json.Unmarshal(b, &m); e != nil {
 				return m, e
 			}
-			if m.Scope == "" || len(m.Scope) > 256 || m.Items == nil {
+			if m.Scope == "" || len(m.Scope) > 256 || m.Items == nil || len(m.Items) > maxItems {
 				return m, errors.New("invalid manifest")
 			}
+			m.checkPaths(s, names)
 			return m, nil
 		}
 		if strings.HasSuffix(strings.ToLower(p), ".png") {

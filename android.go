@@ -63,6 +63,7 @@ func android(dir, target string) error {
 		return e
 	}
 	m := normalize(target, abs, list, render)
+	m.validateCapture(local{root})
 	b, e := json.MarshalIndent(m, "", "  ")
 	if e != nil {
 		return e
@@ -77,6 +78,31 @@ func android(dir, target string) error {
 		return fmt.Errorf("incomplete capture: %v", m.Problems)
 	}
 	return nil
+}
+
+func (m *manifest) validateCapture(src local) {
+	names, err := src.names()
+	if err != nil {
+		m.Complete = false
+		m.Problems = append(m.Problems, err.Error())
+		return
+	}
+	m.checkPaths(src, names)
+	var limits budget
+	for i := range m.Items {
+		item := &m.Items[i]
+		if item.Error == "" {
+			if _, _, err := limits.decode(src, item.Path); err != nil {
+				item.Error = err.Error()
+			}
+		}
+		if item.Error != "" {
+			m.Complete = false
+			if len(m.Problems) < 30 {
+				m.Problems = append(m.Problems, item.ID+": "+item.Error)
+			}
+		}
+	}
 }
 
 // Android does not return annotation parameters with each result. Bind the
@@ -116,7 +142,7 @@ func normalize(target, dir string, l, r listing) manifest {
 		signatures[f] = fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(c, "\n"))))
 		groups[f] = map[string]map[int]bool{}
 	}
-	paths := map[string]bool{}
+
 	for _, x := range r.Results {
 		f, id := x.MethodFqn, x.PreviewID
 		if groups[f] == nil || !(id == f || strings.HasPrefix(id, f+"_")) || id == "" {
@@ -130,10 +156,9 @@ func normalize(target, dir string, l, r listing) manifest {
 		}
 		path = filepath.ToSlash(path)
 		match := suffix.FindStringSubmatch(path)
-		if match == nil || !valid(path) || !strings.HasPrefix(path, "images/") || paths[path] {
-			item.Error = "missing, duplicate or unsafe image path"
+		if match == nil || !valid(path) || !strings.HasPrefix(path, "images/") {
+			item.Error = "missing or unsafe image path"
 		} else {
-			paths[path] = true
 			idx, e := strconv.Atoi(match[1])
 			if groups[f][id] == nil {
 				groups[f][id] = map[int]bool{}

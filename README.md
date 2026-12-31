@@ -24,7 +24,9 @@ Cloud storage and Maestro capture are outside this MVP.
 ## Android
 
 From an Android-ready shell with Go, Bash, Python 3, Android CLI preview packs,
-SDK 37.0, build tools 36.0.0 and JDK 21, run
+SDK 37.0, build tools 36.0.0 and JDK 21, run the command below.
+Pin Android CLI 1.1.17205650 to reproduce the measurements. Use only
+trusted Android projects because the build executes project code.
 
 ```sh
 bash examples/nia/run.sh /tmp/new-nia-run
@@ -42,6 +44,10 @@ To use your own project, adapt the capture function in the script. For each
 new snapshot directory, save successful Android CLI list JSON as list.json,
 render all listed FQNs in one invocation into images/, save render.json,
 then run `snapbento android :module@variant DIR` before moving the folder.
+Import validates each PNG before declaring a capture complete. Use exact
+path spelling and a separate regular file for each preview. Import and
+comparison reject missing files and aliases, including hard links across
+manifest rows. Distinct files may contain identical pixels.
 The resulting manifest.json and images/ are portable. Keep raw JSON and logs
 out of Git and shared reports as they may contain local paths.
 
@@ -88,4 +94,6 @@ the top-left aligned union. No perceptual tolerance or color profile conversion.
   to publish pr.html as a [PR artifact](https://docs.github.com/en/rest/pulls/artifacts)
   and compares its readback to the request. Replace the synthetic comparison
   with the capture script and adjust the upload path for an Android runner.
-  Never run untrusted PR code with publish credentials.
+  This example trusts same-repo contributors who can change the workflow
+  and the uploaded HTML. For untrusted branches, require approval and a
+  trusted publishing workflow. Never run PR code with publish credentials.

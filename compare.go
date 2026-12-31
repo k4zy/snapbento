@@ -97,26 +97,40 @@ func (c *card) add(label string, img *image.NRGBA, raw []byte) error {
 	return nil
 }
 
-type budget struct{ pixels, bytes int }
+type budget struct {
+	pixels, bytes int
+	exhausted     bool
+}
 
 func (b *budget) decode(s source, p string) (*image.NRGBA, []byte, error) {
 	if !valid(p) {
 		return nil, nil, errors.New("unsafe image path")
 	}
+	if b.exhausted {
+		return nil, nil, errors.New("aggregate image budget exhausted")
+	}
 	raw, e := s.read(p, maxFile)
 	if e != nil {
 		return nil, nil, e
+	}
+	b.bytes += len(raw)
+	if b.bytes > 48<<20 {
+		b.exhausted = true
+		return nil, nil, errors.New("aggregate image budget exceeded")
 	}
 	cfg, e := png.DecodeConfig(bytes.NewReader(raw))
 	if e != nil {
 		return nil, nil, e
 	}
 	w, h := cfg.Width, cfg.Height
-	if w > 8192 || h > 8192 || w*h > 12e6 || b.pixels+w*h > 250e6 || b.bytes+len(raw) > 48<<20 {
+	if w > 8192 || h > 8192 || w*h > 12e6 {
 		return nil, nil, errors.New("image budget exceeded")
 	}
 	b.pixels += w * h
-	b.bytes += len(raw)
+	if b.pixels > 250e6 {
+		b.exhausted = true
+		return nil, nil, errors.New("aggregate pixel budget exceeded")
+	}
 	img, e := png.Decode(bytes.NewReader(raw))
 	if e != nil {
 		return nil, nil, e
