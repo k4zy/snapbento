@@ -28,11 +28,16 @@ func run(args []string) error {
 	ref := flags.String("git", "", "read BEFORE from this git ref")
 	merge := flags.Bool("merge-base", false, "use common ancestor with HEAD")
 	out := flags.String("out", "review", "new output directory")
+	lang := flags.String("lang", "auto", "report language: auto, en or ja")
+	titleJA := flags.String("title-ja", "", "optional Japanese report heading")
 	title := flags.String("title", "Visual review", "report heading")
 	if e := flags.Parse(args[1:]); e != nil {
 		return e
 	}
-	if flags.NArg() != 2 || (*merge && *ref == "") || len(*title) > 240 {
+	if *lang != "auto" && *lang != "ja" && *lang != "en" {
+		return errors.New("-lang must be auto, en or ja")
+	}
+	if flags.NArg() != 2 || (*merge && *ref == "") || len(*title) > 240 || len(*titleJA) > 240 {
 		return errors.New("expected BEFORE AFTER, -merge-base requires -git")
 	}
 	a, closeA, e := openInput(flags.Arg(0), *ref, *merge)
@@ -53,7 +58,7 @@ func run(args []string) error {
 	if e = os.Mkdir(*out, 0755); e != nil {
 		return e
 	}
-	if e = report.save(filepath.Clean(*out)); e != nil {
+	if e = report.saveLanguage(filepath.Clean(*out), *lang, *titleJA); e != nil {
 		return e
 	}
 	fmt.Printf("%+v\n", report.Counts)
