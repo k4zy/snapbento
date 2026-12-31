@@ -1,0 +1,175 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+type preview struct {
+	MethodFqn, Name                  string
+	PreviewParams, ParameterProvider map[string]any
+}
+
+type result struct {
+	MethodFqn, PreviewID, ImagePath string
+	Issues                          []struct{ Severity, Message string }
+}
+
+type listing struct {
+	Success     bool
+	GlobalError string
+	Previews    []preview
+	Results     []result
+}
+
+var suffix = regexp.MustCompile(`_([0-9]+)\.png$`)
+
+func android(dir, target string) error {
+	if !regexp.MustCompile(`^:[\w.:-]+@[\w.-]+$`).MatchString(target) {
+		return errors.New("expected :module@variant")
+	}
+	root, e := os.OpenRoot(dir)
+	if e != nil {
+		return e
+	}
+	defer root.Close()
+	parse := func(p string) (listing, error) {
+		b, e := (local{root}).read(p, maxJSON)
+		if e != nil {
+			return listing{}, e
+		}
+		var l listing
+		e = json.Unmarshal(b, &l)
+		return l, e
+	}
+	list, e := parse("list.json")
+	if e != nil {
+		return e
+	}
+	render, e := parse("render.json")
+	if e != nil {
+		return e
+	}
+	abs, e := filepath.Abs(dir)
+	if e != nil {
+		return e
+	}
+	m := normalize(target, abs, list, render)
+	b, e := json.MarshalIndent(m, "", "  ")
+	if e != nil {
+		return e
+	}
+	if len(b) > maxJSON {
+		return errors.New("manifest too large")
+	}
+	if e = write(filepath.Join(dir, "manifest.json"), b); e != nil {
+		return e
+	}
+	if !m.Complete {
+		return fmt.Errorf("incomplete capture: %v", m.Problems)
+	}
+	return nil
+}
+
+// Android does not return annotation parameters with each result. Bind the
+// entire sorted set to the method and use the opaque render ID within it.
+func normalize(target, dir string, l, r listing) manifest {
+	m := manifest{Scope: "android " + target, Complete: true, Items: []entry{}}
+	fail := func(msg string) {
+		m.Complete = false
+		if len(m.Problems) < 30 {
+			m.Problems = append(m.Problems, msg)
+		}
+	}
+	if !l.Success || !r.Success || l.GlobalError != "" || r.GlobalError != "" || len(l.Previews) == 0 || len(r.Results) == 0 {
+		fail("list/render failed or empty: " + l.GlobalError + " " + r.GlobalError)
+	}
+	if len(l.Previews) > maxItems || len(r.Results) > maxItems {
+		fail("too many previews")
+		return m
+	}
+	conditions := map[string][]string{}
+	providers := map[string]bool{}
+	for _, p := range l.Previews {
+		f := p.MethodFqn
+		b, _ := json.Marshal(p)
+		if f == "" || slices.Contains(conditions[f], string(b)) {
+			fail("ambiguous listing: " + f)
+		}
+		conditions[f] = append(conditions[f], string(b))
+		if p.ParameterProvider != nil {
+			providers[f] = true
+		}
+	}
+	signatures := map[string]string{}
+	groups := map[string]map[string]map[int]bool{}
+	for f, c := range conditions {
+		slices.Sort(c)
+		signatures[f] = fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(c, "\n"))))
+		groups[f] = map[string]map[int]bool{}
+	}
+	paths := map[string]bool{}
+	for _, x := range r.Results {
+		f, id := x.MethodFqn, x.PreviewID
+		if groups[f] == nil || !(id == f || strings.HasPrefix(id, f+"_")) || id == "" {
+			fail("unlisted or invalid result: " + id)
+			continue
+		}
+		item := entry{ID: id + " · " + signatures[f], Provider: providers[f]}
+		path := x.ImagePath
+		if filepath.IsAbs(path) {
+			path, _ = filepath.Rel(dir, path)
+		}
+		path = filepath.ToSlash(path)
+		match := suffix.FindStringSubmatch(path)
+		if match == nil || !valid(path) || !strings.HasPrefix(path, "images/") || paths[path] {
+			item.Error = "missing, duplicate or unsafe image path"
+		} else {
+			paths[path] = true
+			idx, e := strconv.Atoi(match[1])
+			if groups[f][id] == nil {
+				groups[f][id] = map[int]bool{}
+			}
+			indices := groups[f][id]
+			if e != nil || idx >= maxItems || indices[idx] || (!providers[f] && idx != 0) {
+				item.Error = "ambiguous provider index"
+			}
+			indices[idx] = true
+			item.ID = fmt.Sprintf("%s [%d] · %s", id, idx, signatures[f])
+			item.Path = path
+		}
+		for _, issue := range x.Issues {
+			if strings.EqualFold(issue.Severity, "ERROR") {
+				item.Error = "render error: " + issue.Message
+			}
+		}
+		if item.Error != "" {
+			fail(f + ": " + item.Error)
+		}
+		m.Items = append(m.Items, item)
+	}
+	for f, g := range groups {
+		if len(g) != len(conditions[f]) {
+			fail("missing or ambiguous conditions: " + f)
+		}
+		for id, indices := range g {
+			for i := range len(indices) {
+				if !indices[i] {
+					fail("provider index gap: " + id)
+					break
+				}
+			}
+		}
+	}
+	slices.SortFunc(m.Items, func(a, b entry) int { return strings.Compare(a.ID, b.ID) })
+	slices.Sort(m.Problems)
+	return m
+}

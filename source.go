@@ -1,0 +1,214 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+const maxItems = 500
+const maxFile = 16 << 20
+const maxJSON = 4 << 20
+
+type entry struct {
+	ID       string
+	Path     string
+	Error    string `json:",omitempty"`
+	Provider bool   `json:",omitempty"`
+}
+
+type manifest struct {
+	Scope    string
+	Complete bool
+	Items    []entry
+	Problems []string `json:",omitempty"`
+}
+
+type source interface {
+	names() ([]string, error)
+	read(string, int) ([]byte, error)
+}
+
+func valid(s string) bool {
+	return fs.ValidPath(s) && s != "." && utf8.ValidString(s) && !strings.ContainsAny(s, "\\:\x00") && len(s) <= 2048
+}
+
+func limited(r io.Reader, n int) ([]byte, error) {
+	b, e := io.ReadAll(io.LimitReader(r, int64(n+1)))
+	if len(b) > n {
+		return nil, errors.New("input exceeds byte limit")
+	}
+	return b, e
+}
+
+type local struct{ *os.Root }
+
+func (l local) read(path string, n int) ([]byte, error) {
+	if !valid(path) {
+		return nil, errors.New("unsafe path")
+	}
+	info, err := l.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("missing or irregular file %q", path)
+	}
+	f, err := l.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return limited(f, n)
+}
+
+func (l local) names() ([]string, error) {
+	var names []string
+	err := fs.WalkDir(l.FS(), ".", func(p string, d fs.DirEntry, e error) error {
+		if e != nil {
+			return e
+		}
+		if d.Type()&fs.ModeSymlink != 0 {
+			return fmt.Errorf("symlink %q", p)
+		}
+		if !d.IsDir() {
+			names = append(names, p)
+		}
+		if len(names) > 2000 {
+			return errors.New("too many input files")
+		}
+		return nil
+	})
+	return names, err
+}
+
+type tree map[string]string
+
+func (t tree) names() ([]string, error) {
+	var a []string
+	for p := range t {
+		a = append(a, p)
+	}
+	return a, nil
+}
+
+func (t tree) read(p string, n int) ([]byte, error) {
+	oid, ok := t[p]
+	if !ok {
+		return nil, errors.New("missing git blob")
+	}
+	return git(n, "cat-file", "blob", oid)
+}
+
+func git(n int, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", args...)
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err = cmd.Start(); err != nil {
+		return nil, err
+	}
+	b, err := limited(out, n)
+	if err != nil {
+		cancel()
+	}
+	if e := cmd.Wait(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return nil, fmt.Errorf("git %s: %w", args[0], err)
+	}
+	return b, nil
+}
+
+func gitTree(ref, dir string, merge bool) (tree, error) {
+	if !valid(dir) || !regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9._/-]*$`).MatchString(ref) || strings.Contains(ref, "..") {
+		return nil, errors.New("expected a git ref and repository-relative directory")
+	}
+	b, e := git(128, "rev-parse", "--verify", "--end-of-options", ref+"^{commit}")
+	if e != nil {
+		return nil, e
+	}
+	if merge {
+		b, e = git(128, "merge-base", strings.TrimSpace(string(b)), "HEAD")
+		if e != nil {
+			return nil, e
+		}
+	}
+	b, e = git(maxJSON, "ls-tree", "-rz", strings.TrimSpace(string(b))+":"+dir)
+	if e != nil {
+		return nil, e
+	}
+	t := tree{}
+	for _, row := range bytes.Split(b, []byte{0}) {
+		if len(row) == 0 {
+			continue
+		}
+		meta, path, _ := strings.Cut(string(row), "\t")
+		fields := strings.Fields(meta)
+		if len(fields) != 3 || !strings.HasPrefix(fields[0], "100") || fields[1] != "blob" || !valid(path) || len(t) >= 2000 {
+			return nil, errors.New("unsafe or oversized git tree")
+		}
+		t[path] = fields[2]
+	}
+	return t, nil
+}
+
+func load(s source) (manifest, error) {
+	names, e := s.names()
+	if e != nil {
+		return manifest{}, e
+	}
+	m := manifest{Scope: "directory", Complete: true}
+	for _, p := range names {
+		if p == "manifest.json" {
+			b, e := s.read(p, maxJSON)
+			if e != nil {
+				return m, e
+			}
+			m = manifest{}
+			if e = json.Unmarshal(b, &m); e != nil {
+				return m, e
+			}
+			if m.Scope == "" || len(m.Scope) > 256 || m.Items == nil {
+				return m, errors.New("invalid manifest")
+			}
+			return m, nil
+		}
+		if strings.HasSuffix(strings.ToLower(p), ".png") {
+			m.Items = append(m.Items, entry{ID: p, Path: p})
+		}
+	}
+	if len(m.Items) == 0 {
+		return m, errors.New("empty PNG directory: use an explicit complete manifest for an empty snapshot")
+	}
+	for _, p := range names {
+		if p == "render.json" || p == "list.json" {
+			return m, errors.New("run android import first")
+		}
+	}
+	return m, nil
+}
+
+func openInput(dir, ref string, merge bool) (source, func(), error) {
+	if ref != "" {
+		t, e := gitTree(ref, dir, merge)
+		return t, func() {}, e
+	}
+	r, e := os.OpenRoot(filepath.Clean(dir))
+	if e != nil {
+		return nil, nil, e
+	}
+	return local{r}, func() { r.Close() }, nil
+}

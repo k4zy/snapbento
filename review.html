@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}} · SnapBento</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.5 system-ui;margin:auto;max-width:1450px;background:#f3f5f7;color:#14263a;padding:clamp(10px,3vw,42px);overflow-wrap:anywhere}
+header{background:#122638;color:white;padding:24px;border-radius:18px}strong{letter-spacing:.14em;color:#92ead5;font-size:13px}
+h1{font-size:clamp(20px,3vw,32px);margin:6px 0}nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+input,button{font:inherit;border:1px solid #cad3de;border-radius:10px;padding:8px 12px;background:white;color:inherit}
+input{flex:1;min-width:120px}button,img,summary{cursor:pointer}button[aria-pressed=true]{background:#166155;color:white}
+article{background:white;border:1px solid #dae1e7;border-radius:16px;padding:16px;margin:12px 0}
+h2{font-size:18px;margin:4px 0}small,summary{color:#536177}summary{padding:6px 0}b{color:#076252}
+[data-status=error] b,.warn{color:#aa2139}section{display:flex;gap:12px;justify-content:center;align-items:flex-start}
+figure{margin:0;flex:1;min-width:0;text-align:center}figcaption{padding:8px;color:#46586b;font-size:13px}
+img{display:block;max-width:100%;margin:auto;background:repeating-conic-gradient(#eee 0 25%,#fafafa 0 50%) 0/18px 18px;cursor:zoom-in}
+dialog{max-width:98vw;max-height:96vh;border:none;padding:10px;border-radius:12px}dialog::backdrop{background:#122638cc}dialog img{max-width:none;cursor:zoom-out}dialog button{position:sticky;top:0;left:0}
+@media(max-width:680px){section{overflow:auto;justify-content:flex-start;scroll-snap-type:x mandatory}figure{flex:0 0 94%;scroll-snap-align:start}article{padding:10px}button{font-size:13px}}
+</style>
+<header><strong>▦ SNAPBENTO</strong><h1>{{.Title}}</h1>{{.Scope}} · {{len .Cards}} images
+<div>{{.Counts.Changed}} changed · {{.Counts.New}} new · {{.Counts.Deleted}} deleted · {{.Counts.Unchanged}} unchanged · {{.Counts.Error}} errors</div></header>
+{{range .Problems}}<p class="warn">{{.}}</p>{{end}}
+<p>{{if .Summary}}Summary only · Image budget exceeded. Open index.html in the full report for all images.{{else}}{{if .Compact}}Reduced previews · Unchanged images omitted. Full resolution in index.html. {{end}}Pink marks changed pixels. Swipe across narrow cards. Select an image to zoom.{{end}}</p>
+<nav><input type="search" aria-label="Find preview" placeholder="Find a preview…"><button aria-pressed="true">all</button><button>changed</button><button>new</button><button>deleted</button><button>error</button><button>unchanged</button></nav>
+<main>{{range .Cards}}
+<article data-status="{{.Status}}">
+{{if eq .Status "unchanged"}}<details><summary>{{.Name}} · unchanged</summary>{{else}}
+<b>{{.Status}}</b> {{if .Resized}} · Resized{{end}}{{if .Changed}} · {{.Changed}} / {{.Total}} pixels · {{printf "%.2f" .Percent}}%{{end}}
+<h2>{{.Name}}</h2>{{end}}
+<details><summary>Preview ID</summary><small>{{.ID}}</small></details>{{if .Error}}<p class="warn">{{.Error}}</p>{{end}}
+<section>{{range .Pictures}}<figure><figcaption>{{.Label}} · {{.Width}} × {{.Height}}</figcaption>
+{{if not $.Summary}}{{if $.Compact}}{{if .Small}}<img loading="lazy" tabindex="0" alt="{{.Label}}" src="{{.Small}}">{{end}}{{else}}<img loading="lazy" tabindex="0" alt="{{.Label}}" src="{{.Full}}">{{end}}{{end}}</figure>{{end}}</section>
+{{if eq .Status "unchanged"}}</details>{{end}}</article>{{end}}</main>
+<dialog><button>Close ×</button><img alt="Expanded review"></dialog>
+<script>
+const q=document.querySelector('input'),buttons=document.querySelectorAll('nav button'),cards=document.querySelectorAll('article'),modal=document.querySelector('dialog');
+let mode='all';
+function filter(){for(const c of cards)c.hidden=(mode!=='all'&&c.dataset.status!==mode)||!c.textContent.toLowerCase().includes(q.value.toLowerCase())}
+q.oninput=filter;
+for(const b of buttons)b.onclick=()=>{mode=b.textContent;for(const x of buttons)x.setAttribute('aria-pressed',String(x===b));filter()};
+for(const im of document.querySelectorAll('section img')){
+im.onclick=()=>{const large=modal.querySelector('img');large.src=im.src;large.width=Math.max(im.naturalWidth,im.clientWidth*2);modal.showModal();modal.scrollTo(0,0)};
+im.onkeydown=e=>{if(e.key==='Enter')im.click()};
+}
+modal.onclick=()=>modal.close();
+</script></html>
