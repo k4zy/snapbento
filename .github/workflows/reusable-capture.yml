@@ -84,7 +84,7 @@ jobs:
           set -euo pipefail
           test "$(android --no-metrics --version)" = 1.1.17205650
           "$WORK/bin/bnt" capture -target "$TARGET" -out "$WORK/current"
-          args=()
+          args=(compare)
           # v0.1.4+ supports these options; legacy pins retain the earlier CLI.
           if [[ $( "$WORK/bin/bnt" compare -help 2>&1 ) == *pr-max-bytes* ]]; then
             args+=(--pr-max-bytes "$PR_MAX_BYTES" --pr-max-images "$PR_MAX_IMAGES")
@@ -94,7 +94,7 @@ jobs:
             echo 'These comparison options require SnapBento v0.1.4 or later' >&2
             exit 1
           fi
-          "$WORK/bin/bnt" compare -git "$BASE" -merge-base -out "$WORK/review" "${args[@]}" "$BASELINE" "$WORK/current"
+          "$WORK/bin/bnt" "${args[@]}" -git "$BASE" -merge-base -out "$WORK/review" "$BASELINE" "$WORK/current"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.install.outcome == 'success'
         with:
