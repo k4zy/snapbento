@@ -4,13 +4,13 @@
 <title>{{if custom}}{{tr "custom"}}{{else if eq .Title "Visual review"}}{{tr "title"}}{{else}}{{.Title}}{{end}} · SnapBento</title>
 <style>
 :root{
- --sky:#edf7ff;--surface:#fff;--soft:#f3f7fb;--frame:#f8fbfd;--track:#dcecf9;
- --line:#d7e5f0;--line-soft:#e3edf5;--line-strong:#bfd6e8;
- --ink:#101c26;--muted:#4a5d6b;--blue:#006099;--blue-soft:#e4f4ff;--blue-line:#b8dff8;--focus:#0773bd;
- --diff:#e51b55;--diff-soft:#fff3f6;--diff-line:#f3c7d4;
- --danger:#982041;--danger-soft:#fff1f4;--danger-line:#f2c6d2;
- --lift:0 1px 2px rgba(16,28,38,.04),0 4px 14px -2px rgba(0,56,94,.07);
- --lift-sm:0 1px 2px rgba(16,28,38,.05),0 2px 6px -1px rgba(0,56,94,.06);
+ --sky:#f6f8fa;--surface:#ffffff;--soft:#f6f8fa;--frame:#fbfcfd;--track:#eaeef2;
+ --line:#d0d7de;--line-soft:#d8dee4;--line-strong:#afb8c1;
+ --ink:#1f2328;--muted:#59636e;--blue:#0969da;--blue-soft:#ddf4ff;--blue-line:#a6d7f8;--focus:#0969da;
+ --diff:#ba174d;--diff-soft:#ffeff3;--diff-line:#efc6d0;
+ --danger:#a40e26;--danger-soft:#ffebe9;--danger-line:#ffc1c0;
+ --lift:0 1px 2px rgba(31,35,40,.04),0 4px 14px -2px rgba(31,35,40,.07);
+ --lift-sm:0 1px 2px rgba(31,35,40,.05),0 2px 6px -1px rgba(31,35,40,.06);
  --pad:clamp(16px,2vw,24px);--ease:cubic-bezier(.22,1,.36,1)
 }
 *{box-sizing:border-box}
@@ -129,7 +129,7 @@ body:not(.interactive) .filters button{pointer-events:none;opacity:1}
 <header>
 <div class="head-left">
 <h1 class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="white">
-<rect width="36" height="36" rx="11" fill="#169ce5"/><rect x="7" y="8" width="9" height="20" rx="3"/><rect x="19" y="8" width="10" height="8" rx="3"/><rect x="19" y="19" width="10" height="9" rx="3" fill="#a9eaff"/></svg>SnapBento</h1>
+<rect width="36" height="36" rx="11" fill="#0969da"/><rect x="7" y="8" width="9" height="20" rx="3"/><rect x="19" y="8" width="10" height="8" rx="3"/><rect x="19" y="19" width="10" height="9" rx="3" fill="#b6e3ff"/></svg>SnapBento</h1>
 {{if custom}}<p class="custom-title">{{template "t" "custom"}}</p>{{else if ne .Title "Visual review"}}<p class="custom-title">{{.Title}}</p>{{end}}
 </div>
 <div class="langs" role="group" aria-label="{{tr "language"}}"><button lang="ja">日本語</button><button lang="en">English</button></div>
