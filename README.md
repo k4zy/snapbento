@@ -152,6 +152,23 @@ the top-left aligned union. No perceptual tolerance or color profile conversion.
     --pr-priority 'Checkout' --pr-priority 'Cart|Basket' before after
   ```
 
+  For sharper PR images, use a build whose `bnt compare -help` lists
+  `--pr-max-width` (these options are unavailable in v0.1.5).
+
+  ```sh
+  bnt compare --pr-max-width 640 --pr-max-height 1400 --pr-jpeg-quality 90 before after
+  bnt compare --pr-original-images -out native before after
+  ```
+
+  JPEGs fit within the requested width and height (1–8192 pixels each,
+  defaults 320 and 700) without upscaling. Quality ranges from 1 to 100
+  (default 72). A PNG of 10,000 bytes or less, or one no larger than its
+  JPEG, stays at native size even outside those bounds. `--pr-original-images`
+  skips JPEG conversion entirely and preserves the exact PNGs from index.html,
+  including diff masks. JPEG settings are still validated. Higher settings
+  can fit fewer cards. The selector skips groups that exceed the budget
+  without reducing quality. Captions and metrics always use source dimensions.
+
   Repeat `--pr-priority` with Go regular expressions matching any part of a
   preview ID. The first matching pattern wins. Unmatched IDs come last.
   Within each group the order is changed, new, deleted, then error, with

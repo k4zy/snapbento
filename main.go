@@ -81,7 +81,7 @@ func run(args []string) error {
 		return e
 	}
 	defer closeB()
-	report, e := compare(a, b)
+	report, e := compare(a, b, pr.images)
 	if e != nil {
 		return e
 	}

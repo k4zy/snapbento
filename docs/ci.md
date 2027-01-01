@@ -114,6 +114,10 @@ Avoid shallow history and synthetic merge checkouts.
    Optional workflow inputs: `allow_missing_baseline: true` (initial only),
    `pr_max_bytes: 1048576`, `pr_max_images: 0` (unlimited by image count,
    subject to bytes), and `pr_priority` (one preview ID regexp).
+   With a CLI pin supporting `--pr-max-width`, set `pr_max_width` (320),
+   `pr_max_height` (700), and `pr_jpeg_quality` (72) for JPEG previews or
+   `pr_original_images: true` for native PNGs. Older pins including v0.1.5
+   keep their previous behavior at defaults and reject custom image settings.
    Only intact preview image groups that fit are embedded; results.json
    reports eligible/included/omitted counts. Use index.html for all originals.
    The current API limit was verified at exactly 1 MiB; larger bodies are rejected.

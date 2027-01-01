@@ -15,13 +15,23 @@ import (
 const maxPRBytes = 1 << 20
 const defaultPRBytes = maxPRBytes
 
+type prImages struct {
+	MaxWidth, MaxHeight, JPEGQuality int
+	Original                         bool
+}
+
 type prOptions struct {
+	images              prImages
 	MaxBytes, MaxImages int
 	priority            []*regexp.Regexp
 }
 
 func prFlags(flags *flag.FlagSet) *prOptions {
 	o := new(prOptions)
+	flags.IntVar(&o.images.MaxWidth, "pr-max-width", 320, "maximum PR JPEG width in pixels (1–8192)")
+	flags.IntVar(&o.images.MaxHeight, "pr-max-height", 700, "maximum PR JPEG height in pixels (1–8192)")
+	flags.IntVar(&o.images.JPEGQuality, "pr-jpeg-quality", 72, "PR JPEG quality (1–100)")
+	flags.BoolVar(&o.images.Original, "pr-original-images", false, "use native PNGs in pr.html, ignoring JPEG settings")
 	flags.IntVar(&o.MaxBytes, "pr-max-bytes", defaultPRBytes, "maximum pr.html bytes (1–1048576)")
 	flags.IntVar(&o.MaxImages, "pr-max-images", 0, "maximum embedded PR images (0 = unlimited, groups stay intact)")
 	flags.Func("pr-priority", "preview ID regexp to prioritize (repeatable, first match wins)", func(pattern string) error {
@@ -36,6 +46,15 @@ func prFlags(flags *flag.FlagSet) *prOptions {
 }
 
 func (o *prOptions) validate() error {
+	if o.images.MaxWidth < 1 || o.images.MaxWidth > 8192 {
+		return fmt.Errorf("--pr-max-width must be between 1 and 8192")
+	}
+	if o.images.MaxHeight < 1 || o.images.MaxHeight > 8192 {
+		return fmt.Errorf("--pr-max-height must be between 1 and 8192")
+	}
+	if o.images.JPEGQuality < 1 || o.images.JPEGQuality > 100 {
+		return fmt.Errorf("--pr-jpeg-quality must be between 1 and 100")
+	}
 	if o.MaxBytes < 1 || o.MaxBytes > maxPRBytes {
 		return fmt.Errorf("--pr-max-bytes must be between 1 and 1048576")
 	}
