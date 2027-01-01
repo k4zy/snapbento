@@ -13,7 +13,7 @@ jobs:
     with:
       target: ':app@debug'
       baseline: snapshots
-      version: v0.1.4
+      version: v0.1.5
 
   publish:
     needs: review
@@ -35,9 +35,9 @@ jobs:
           set -euo pipefail
           tools=$(mktemp -d "$RUNNER_TEMP/snapbento-publisher.XXXXXXXX")
           curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL \
-            -o "$tools/install.sh" https://github.com/k4zy/snapbento/releases/download/v0.1.4/install.sh
-          bash "$tools/install.sh" --version v0.1.4 --bin-dir "$tools/bin"
-          test "$("$tools/bin/bnt" --version)" = v0.1.4
+            -o "$tools/install.sh" https://github.com/k4zy/snapbento/releases/download/v0.1.5/install.sh
+          bash "$tools/install.sh" --version v0.1.5 --bin-dir "$tools/bin"
+          test "$("$tools/bin/bnt" --version)" = v0.1.5
           echo "bin=$tools/bin/bnt" >> "$GITHUB_OUTPUT"
       - name: Publish PR HTML as data
         env:
@@ -47,4 +47,4 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          "$BNT" publish --repo "$GITHUB_REPOSITORY" --pr "$PR" --head "$HEAD_SHA" --html review/pr.html --name snapbento
+          "$BNT" publish --repo "$GITHUB_REPOSITORY" --pr "$PR" --head "$HEAD_SHA" --html review/pr.html --name snapbento --same-repo-only

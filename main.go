@@ -23,7 +23,7 @@ func write(path string, b []byte) error {
 	return errors.Join(e, f.Close())
 }
 
-const usage = "usage: bnt --version | bnt --license | bnt capture -target :module@variant -out DIR | bnt android :module@variant DIR | bnt compare [flags] BEFORE AFTER | bnt publish [--repo OWNER/REPO] --pr N --head SHA --html FILE [--name NAME]"
+const usage = "usage: bnt --version | bnt --license | bnt capture -target :module@variant -out DIR | bnt android :module@variant DIR | bnt compare [flags] BEFORE AFTER | bnt publish [--repo OWNER/REPO] --pr N --head SHA --html FILE [--name NAME] [--same-repo-only]"
 
 func run(args []string) error {
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h" || args[0] == "help") {

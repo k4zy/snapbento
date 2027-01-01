@@ -8,7 +8,7 @@ Go 1.25+ and the standard library. Git is needed for ref baselines. No dedicated
 macOS / Linux (no GitHub account required for public releases):
 
 ```bash
-curl -fsSL https://github.com/k4zy/snapbento/releases/download/v0.1.4/install.sh | bash -s -- --version v0.1.4
+curl -fsSL https://github.com/k4zy/snapbento/releases/download/v0.1.5/install.sh | bash -s -- --version v0.1.5
 export PATH="$HOME/.local/bin:$PATH"
 bnt --version
 ```
@@ -198,6 +198,13 @@ bnt publish --repo owner/name --pr 123 --head "$HEAD_SHA" --html review/pr.html
 
 The command checks the open PR head, uploads the preview, verifies its
 contents and checks the head again before printing the artifact URL.
+
+Add `--same-repo-only` to reject fork PRs without another API call.
+Omit it to allow forks when permissions permit.
+
+同じリポジトリ内の PR にだけ公開するには `--same-repo-only` を指定します。
+フォーク判定のために別途 `gh api` を呼び出す必要はありません。
+
 Run `bnt publish --help` for defaults. See the [trusted publisher
 example](docs/ci.md#publish-with-bnt) before enabling writes in CI.
 

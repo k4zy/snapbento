@@ -229,8 +229,8 @@ func TestSidebarEllipsisMarkup(t *testing.T) {
 		b, err := os.ReadFile(f)
 		check(t, err)
 		s := string(b)
-		if !strings.Contains(s, "body:not(.interactive) .item-name{direction:rtl;text-align:left}") {
-			t.Fatalf("%s missing no-JS tail fallback CSS", f)
+		if strings.Contains(s, "direction:rtl") || strings.Contains(s, "fitNames") {
+			t.Fatalf("%s should not contain obsolete middle-ellipsis CSS/JS", f)
 		}
 		for _, n := range names {
 			if !strings.Contains(s, `title="`+n+`"`) {
@@ -239,6 +239,18 @@ func TestSidebarEllipsisMarkup(t *testing.T) {
 			if !strings.Contains(s, `data-search="`+n+` `) {
 				t.Fatalf("%s missing data-search for %s", f, n)
 			}
+			if !strings.Contains(s, `<h2>`+n+`</h2>`) {
+				t.Fatalf("%s missing main heading for %s", f, n)
+			}
+		}
+		if !strings.Contains(s, `<span class="item-name">short.png</span>`) {
+			t.Fatalf("%s missing plain short.png", f)
+		}
+		if !strings.Contains(s, `<span class="sr-only">app/src/main/java/com/example/very/deep/nested/feature/checkout/PaymentSummaryCard.png</span><span aria-hidden="true">PaymentSummaryCard.png</span>`) {
+			t.Fatalf("%s missing filename-only PaymentSummaryCard.png", f)
+		}
+		if !strings.Contains(s, `<span class="sr-only">画面/設定/アカウント/プロフィール編集/日本語プレビュー_ダークモード.png</span><span aria-hidden="true">日本語プレビュー_ダークモード.png</span>`) {
+			t.Fatalf("%s missing filename-only Unicode path", f)
 		}
 	}
 }
