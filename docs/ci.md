@@ -10,9 +10,9 @@ project Gradle wrapper before starting. No emulator or Python required.
 
 ## Install and capture
 
-The examples require the private v0.1.1 assets and authenticated GitHub
-CLI on macOS or Linux. Until release, build with Go 1.25+ in the SnapBento
-checkout using `go build -o bnt .` and put the build directory on PATH.
+The examples use the public v0.1.3 assets on macOS or Linux without a token.
+To build from source, use Go 1.25+ in the SnapBento checkout and put the
+build directory on PATH.
 For [v0.1.0](install.md), the reusable workflow also accepts an explicit
 `version: v0.1.0` and links the original executable as `bnt` in its fresh
 directory. For Bitrise with the original v0.1.0 installer, set both version
@@ -21,18 +21,18 @@ references to v0.1.0 and use `"$work/bin/snapbento"` for both commands.
 ```bash
 set -euo pipefail
 work=$(mktemp -d)
-gh release download v0.1.1 -R k4zy/snapbento -p install.sh -D "$work"
+curl -fsSL -o "$work/install.sh" https://github.com/k4zy/snapbento/releases/download/v0.1.3/install.sh
 # Review the installer from the trusted release first.
-bash "$work/install.sh" --version v0.1.1 --bin-dir "$HOME/.local/bin"
+bash "$work/install.sh" --version v0.1.3 --bin-dir "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
 bnt --version
 ```
 
-For other private consumers create a secret named `SNAPBENTO_TOKEN` with
-Contents read on k4zy/snapbento only, e.g. a short-lived GitHub App
-installation token. The consumer's GITHUB_TOKEN cannot generally read
-another private repo. The installer checks the archive against SHA256SUMS.
-Trust in the release and installer remains necessary.
+No token is needed for public downloads, including use from private consumer
+repositories. The optional `SNAPBENTO_TOKEN` is only for authenticated
+fallback or legacy installers; use a scoped Contents read token and never
+expose it to untrusted jobs. The installer checks SHA256SUMS. Trust in the
+release and installer remains necessary.
 
 From the Android repository root, choose the module and variant once.
 
@@ -96,10 +96,14 @@ Avoid shallow history and synthetic merge checkouts.
 
 1. Copy [reusable-capture.yml](../.github/workflows/reusable-capture.yml)
    and [pull-request.yml](../examples/ci/pull-request.yml) into
-   `.github/workflows/` in the consumer. Local reuse avoids granting access
-   to private workflow source. Set the token above and edit target and baseline.
-2. Label an isolated, ephemeral Android-ready Linux or macOS runner
-   `snapbento-android` with Bash, gh, Git, tar and sha256sum or shasum.
+   `.github/workflows/` in the consumer. Edit target and baseline.
+2. The sample targets a **private consumer repository** with an isolated,
+   ephemeral Android-ready Linux or macOS runner labeled `snapbento-android`
+   with Bash, curl, Git, tar and sha256sum or shasum. Do not attach a
+   self-hosted runner to a public repository; for public consumers adapt
+   the workflow to a GitHub-hosted runner and provision Android CLI/Packs.
+   GitHub CLI is only needed for legacy/private installation and the PR
+   artifact publisher.
    Use a current runner supporting checkout v7. The workflow installs
    before checkout, fetches full history at the event head SHA, disables
    persisted credentials and compares against the event base SHA.
@@ -114,7 +118,7 @@ Avoid shallow history and synthetic merge checkouts.
 Only use these examples for trusted same-repo contributors. Fork and
 Dependabot PRs are skipped. A writer can change workflow code or upload
 arbitrary HTML. Restrict runner access and secret use, review workflow
-changes and avoid shared persistent runners. Never use pull_request_target
+changes and avoid shared persistent runners. See [GitHub's runner security guidance](https://docs.github.com/en/actions/reference/security/secure-use). Never use pull_request_target
 to run a PR build with secrets. The publisher must never check out or
 execute PR code. See [workflow reuse](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
 
@@ -124,10 +128,9 @@ Paste the two [example steps](../examples/ci/bitrise.yml) into an existing
 Android workflow after checkout. Use trusted internal PR triggers only.
 Disable shallow cloning and PR merging, fetch the destination into
 `refs/remotes/origin/<branch>` with the existing Git credentials, and check
-that HEAD is the PR head. Require the same tools and release read secret as
-above. Keep secrets unavailable to fork builds. Bitrise app secrets can
-reach other steps even though the script unsets the download token before
-Gradle. Keep publishing credentials out of this workflow entirely.
+that HEAD is the PR head. Require the same tools as above; no read token
+is needed for public downloads. Keep secrets unavailable to fork builds.
+Keep publishing credentials out of this workflow entirely.
 
 The [Script Step](https://github.com/bitrise-steplib/steps-script)
 uses [Bitrise environment variables](https://docs.bitrise.io/en/bitrise-ci/references/available-environment-variables)
@@ -151,6 +154,6 @@ jq -n --rawfile body snapbento-pr.html --arg sha "$HEAD_SHA" \
 ```
 
 The Android shell commands were exercised locally on macOS. Hosted Bitrise,
-the consumer runner and live private release downloads still need a trial
+the consumer runner and live public release downloads still need a trial
 with a published version. The repository's own PR smoke test uses synthetic
 images on GitHub Actions.

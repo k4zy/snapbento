@@ -1,0 +1,6 @@
+Now in Android example: upstream source, patch context and generated previews
+are from android/nowinandroid at commit 2982e63cb691ad49cd009aab43dc206fee6699c2.
+Upstream copyright: The Android Open Source Project. The patch changes button
+outline width and card padding. The upstream materials remain under Apache
+License 2.0 (see LICENSE in this directory); SnapBento's source is MIT.
+Source: https://github.com/android/nowinandroid

@@ -25,7 +25,6 @@ case "$(uname -m)" in
   arm64|aarch64) arch=arm64 ;;
   *) die 'supported architectures are amd64 and arm64' ;;
 esac
-command -v gh >/dev/null || die 'install GitHub CLI and authenticate for k4zy/snapbento'
 if command -v sha256sum >/dev/null; then
   hash=(sha256sum)
 elif command -v shasum >/dev/null; then
@@ -46,8 +45,24 @@ tmp=$(mktemp -d "$bin_dir/.snapbento.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 asset="snapbento_${os}_${arch}.tar.gz"
-gh release download "$version" --repo github.com/k4zy/snapbento --dir "$tmp" \
-  --pattern "$asset" --pattern SHA256SUMS || die 'download failed, check version and private repository access'
+# Public releases work without a GitHub account or token. Keep authenticated
+# gh as a fallback for private releases; never send a token to curl.
+base="https://github.com/k4zy/snapbento/releases/download/$version"
+download_public() {
+  command -v curl >/dev/null || return 1
+  curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL \
+    -o "$tmp/$asset" "$base/$asset" &&
+  curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL \
+    -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
+}
+if ! download_public; then
+  rm -f "$tmp/$asset" "$tmp/SHA256SUMS"
+  command -v gh >/dev/null ||
+    die 'public download failed; check version and network, or authenticate gh for private access'
+  gh release download "$version" --repo github.com/k4zy/snapbento --dir "$tmp" \
+    --pattern "$asset" --pattern SHA256SUMS ||
+    die 'download failed, check version and access'
+fi
 expected=$(awk -v file="$asset" '$2 == file {print $1}' "$tmp/SHA256SUMS")
 [[ $expected =~ ^[a-f0-9]{64}$ ]] || die 'missing, duplicate or invalid checksum'
 actual=$("${hash[@]}" < "$tmp/$asset")

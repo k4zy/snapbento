@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"errors"
 	"flag"
 	"fmt"
@@ -9,6 +10,9 @@ import (
 )
 
 var version = "dev"
+
+//go:embed LICENSE
+var licenseText string
 
 func write(path string, b []byte) error {
 	f, e := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0644)
@@ -19,7 +23,7 @@ func write(path string, b []byte) error {
 	return errors.Join(e, f.Close())
 }
 
-const usage = "usage: bnt --version | bnt capture -target :module@variant -out DIR | bnt android :module@variant DIR | bnt compare [flags] BEFORE AFTER"
+const usage = "usage: bnt --version | bnt --license | bnt capture -target :module@variant -out DIR | bnt android :module@variant DIR | bnt compare [flags] BEFORE AFTER"
 
 func run(args []string) error {
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h" || args[0] == "help") {
@@ -28,6 +32,10 @@ func run(args []string) error {
 	}
 	if len(args) == 1 && (args[0] == "--version" || args[0] == "version") {
 		fmt.Println(version)
+		return nil
+	}
+	if len(args) == 1 && args[0] == "--license" {
+		fmt.Print(licenseText)
 		return nil
 	}
 	if len(args) > 0 && args[0] == "capture" {

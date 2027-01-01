@@ -8,7 +8,8 @@ trap 'rm -rf "$tmp"' EXIT
 (
   cd "$assets"
   shasum -a 256 -c SHA256SUMS
-  [[ $(wc -l < SHA256SUMS) -eq 7 ]]
+  [[ $(wc -l < SHA256SUMS) -eq 8 ]]
+  cmp LICENSE "$OLDPWD/LICENSE"
   for arch in amd64 arm64; do
     zip=snapbento_windows_$arch.zip
     [[ $(unzip -Z1 "$zip") = bnt.exe ]]
@@ -20,6 +21,7 @@ mkdir "$tmp/mock"
 cat > "$tmp/mock/gh" <<'MOCK'
 #!/usr/bin/env bash
 set -eu
+[[ ${transport:-public} = private ]]
 [[ $1 = release && $2 = download && $3 = "$version" ]]
 [[ $4 = --repo && $5 = github.com/k4zy/snapbento && $6 = --dir ]]
 [[ $8 = --pattern && $9 = "$want" && ${10} = --pattern && ${11} = SHA256SUMS ]]
@@ -29,6 +31,24 @@ case ${fault:-} in
   corrupt) echo bad >> "$7/$want" ;;
   missing) : > "$7/SHA256SUMS" ;;
   duplicate) cat "$assets/SHA256SUMS" >> "$7/SHA256SUMS" ;;
+esac
+MOCK
+cat > "$tmp/mock/curl" <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+[[ ${transport:-public} = public ]] || exit 22
+[[ $1 = -q && $2 = --proto && $3 = '=https' && $4 = --proto-redir && $5 = '=https' && $6 = --tlsv1.2 && $7 = -fsSL && $8 = -o ]]
+file=${10##*/}
+[[ ${10} = "https://github.com/k4zy/snapbento/releases/download/$version/$file" ]]
+[[ $file = "$want" || $file = SHA256SUMS ]]
+case ${fault:-} in
+  download) exit 22 ;;
+esac
+cp "$assets/$file" "$9"
+case ${fault:-}:$file in
+  corrupt:"$want") echo bad >> "$9" ;;
+  missing:SHA256SUMS) : > "$9" ;;
+  duplicate:SHA256SUMS) cat "$assets/SHA256SUMS" >> "$9" ;;
 esac
 MOCK
 cat > "$tmp/mock/uname" <<'MOCK'
@@ -62,11 +82,16 @@ TARGETS
 
 system=Linux machine=aarch64
 cp "$bin/bnt" "$tmp/original"
-for fault in download corrupt missing duplicate; do
-  export fault
-  reject install_cli
+for transport in public private; do
+  export transport
+  install_cli
+  for fault in download corrupt missing duplicate; do
+    export fault
+    reject install_cli
+  done
+  unset fault
 done
-unset fault
+unset transport
 system=FreeBSD reject install_cli
 machine=i386 reject install_cli
 reject bash "$assets/install.sh" --version '../bad' --bin-dir "$bin"
@@ -102,6 +127,7 @@ install_cli
 go test -c -o "$tmp/mock/android" .
 for cli in bnt snapbento; do
   [[ $("$bin/$cli" --version) = "$version" ]]
+  "$bin/$cli" --license | cmp - LICENSE
   "$bin/$cli" --help | grep -F 'usage: bnt '
   "$bin/$cli" compare -help 2>&1 | grep -F 'Usage of bnt compare'
   "$bin/$cli" capture -help 2>&1 | grep -F 'Usage of bnt capture'
