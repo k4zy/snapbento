@@ -10,7 +10,7 @@ on:
         default: snapshots
       version:
         type: string
-        default: v0.1.5
+        default: v0.1.6
       allow_missing_baseline:
         type: boolean
         default: false
@@ -23,6 +23,18 @@ on:
       pr_priority:
         type: string
         default: ''
+      pr_max_width:
+        type: number
+        default: 320
+      pr_max_height:
+        type: number
+        default: 700
+      pr_jpeg_quality:
+        type: number
+        default: 72
+      pr_original_images:
+        type: boolean
+        default: false
     secrets:
       SNAPBENTO_TOKEN:
         required: false
@@ -79,14 +91,26 @@ jobs:
           ALLOW_MISSING_BASELINE: ${{ inputs.allow_missing_baseline }}
           PR_MAX_BYTES: ${{ inputs.pr_max_bytes }}
           PR_MAX_IMAGES: ${{ inputs.pr_max_images }}
+          PR_MAX_WIDTH: ${{ inputs.pr_max_width }}
+          PR_MAX_HEIGHT: ${{ inputs.pr_max_height }}
+          PR_JPEG_QUALITY: ${{ inputs.pr_jpeg_quality }}
+          PR_ORIGINAL_IMAGES: ${{ inputs.pr_original_images }}
           PR_PRIORITY: ${{ inputs.pr_priority }}
         run: |
           set -euo pipefail
           test "$(android --no-metrics --version)" = 1.1.17205650
           "$WORK/bin/bnt" capture -target "$TARGET" -out "$WORK/current"
           args=(compare)
+          help=$( "$WORK/bin/bnt" compare -help 2>&1 ) || true
+          if [[ $help == *pr-max-width* ]]; then
+            args+=(--pr-max-width "$PR_MAX_WIDTH" --pr-max-height "$PR_MAX_HEIGHT" --pr-jpeg-quality "$PR_JPEG_QUALITY")
+            if [[ $PR_ORIGINAL_IMAGES == true ]]; then args+=(--pr-original-images); fi
+          elif [[ $PR_MAX_WIDTH != 320 || $PR_MAX_HEIGHT != 700 || $PR_JPEG_QUALITY != 72 || $PR_ORIGINAL_IMAGES == true ]]; then
+            echo 'Image options require a SnapBento pin with --pr-max-width support' >&2
+            exit 1
+          fi
           # v0.1.4+ supports these options; legacy pins retain the earlier CLI.
-          if [[ $( "$WORK/bin/bnt" compare -help 2>&1 ) == *pr-max-bytes* ]]; then
+          if [[ $help == *pr-max-bytes* ]]; then
             args+=(--pr-max-bytes "$PR_MAX_BYTES" --pr-max-images "$PR_MAX_IMAGES")
             if [[ -n $PR_PRIORITY ]]; then args+=(--pr-priority "$PR_PRIORITY"); fi
             if [[ $ALLOW_MISSING_BASELINE == true ]]; then args+=(--allow-missing-baseline); fi

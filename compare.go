@@ -62,7 +62,7 @@ func data(kind string, b []byte) template.URL {
 	return template.URL("data:image/" + kind + ";base64," + base64.StdEncoding.EncodeToString(b))
 }
 
-func (c *card) add(label string, img *image.NRGBA, raw []byte) error {
+func (c *card) add(label string, img *image.NRGBA, raw []byte, opts prImages) error {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	if raw == nil {
 		var b bytes.Buffer
@@ -75,8 +75,8 @@ func (c *card) add(label string, img *image.NRGBA, raw []byte) error {
 	p := picture{Label: label, Width: w, Height: h, Full: data("png", raw)}
 	if c.Status != "unchanged" {
 		p.Small = p.Full
-		if len(raw) > 10000 {
-			scale := max(1., float64(w)/320, float64(h)/700)
+		if !opts.Original && len(raw) > 10000 {
+			scale := max(1., float64(w)/float64(opts.MaxWidth), float64(h)/float64(opts.MaxHeight))
 			thumb := image.NewRGBA(image.Rect(0, 0, max(1, int(float64(w)/scale)), max(1, int(float64(h)/scale))))
 			tw, th := thumb.Rect.Dx(), thumb.Rect.Dy()
 			for y := 0; y < th; y++ {
@@ -95,7 +95,7 @@ func (c *card) add(label string, img *image.NRGBA, raw []byte) error {
 				}
 			}
 			var b bytes.Buffer
-			if e := jpeg.Encode(&b, thumb, &jpeg.Options{Quality: 72}); e != nil {
+			if e := jpeg.Encode(&b, thumb, &jpeg.Options{Quality: opts.JPEGQuality}); e != nil {
 				return e
 			}
 			if b.Len() < len(raw) {
@@ -154,7 +154,7 @@ func (b *budget) decode(s source, p string) (*image.NRGBA, []byte, error) {
 }
 
 // Compare the union of both rectangles, anchored at the upper left.
-func (c *card) diff(a, b *image.NRGBA) error {
+func (c *card) diff(a, b *image.NRGBA, opts prImages) error {
 	c.Resized = a.Rect != b.Rect
 	bounds := a.Rect.Union(b.Rect)
 	if bounds.Dx()*bounds.Dy() > 16e6 {
@@ -190,7 +190,7 @@ func (c *card) diff(a, b *image.NRGBA) error {
 	}
 	c.Status = "changed"
 	c.Percent = 100 * float64(c.Changed) / float64(c.Total)
-	return c.add("Diff", d, nil)
+	return c.add("Diff", d, nil, opts)
 }
 
 func index(m manifest) (map[string]entry, error) {
@@ -210,7 +210,7 @@ func index(m manifest) (map[string]entry, error) {
 	return entries, nil
 }
 
-func compare(a, b source) (report, error) {
+func compare(a, b source, opts prImages) (report, error) {
 	var r report
 	var left manifest
 	var e error
@@ -293,7 +293,7 @@ func compare(a, b source) (report, error) {
 				c.Status = "deleted"
 			}
 		default:
-			if err := c.diff(before, after); err != nil {
+			if err := c.diff(before, after, opts); err != nil {
 				c.Error = err.Error()
 			}
 		}
@@ -304,18 +304,22 @@ func compare(a, b source) (report, error) {
 		diff := c.Pictures
 		c.Pictures = nil
 		if before != nil {
-			if err := c.add("Before", before, originals[0]); err != nil {
+			if err := c.add("Before", before, originals[0], opts); err != nil {
 				return r, err
 			}
 		}
 		if after != nil && c.Status != "unchanged" {
-			if err := c.add("After", after, originals[1]); err != nil {
+			if err := c.add("After", after, originals[1], opts); err != nil {
 				return r, err
 			}
 		}
 		c.Pictures = append(c.Pictures, diff...)
 		for _, p := range c.Pictures {
-			output += len(p.Full) + len(p.Small)
+			output += len(p.Full)
+			// Native PNGs reuse the same encoded string.
+			if p.Small != p.Full {
+				output += len(p.Small)
+			}
 		}
 		if output > 96<<20 {
 			return r, errors.New("report exceeds image budget")

@@ -23,7 +23,7 @@ func write(path string, b []byte) error {
 	return errors.Join(e, f.Close())
 }
 
-const usage = "usage: bnt --version | bnt --license | bnt capture -target :module@variant -out DIR | bnt android :module@variant DIR | bnt compare [flags] BEFORE AFTER | bnt publish [--repo OWNER/REPO] --pr N --head SHA --html FILE [--name NAME] [--same-repo-only]"
+const usage = "usage: bnt --version | bnt --license | bnt capture -target :module@variant -out DIR | bnt maestro -h | bnt android :module@variant DIR | bnt compare [flags] BEFORE AFTER | bnt publish [--repo OWNER/REPO] --pr N --head SHA --html FILE [--name NAME] [--same-repo-only]"
 
 func run(args []string) error {
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h" || args[0] == "help") {
@@ -40,6 +40,9 @@ func run(args []string) error {
 	}
 	if len(args) > 0 && args[0] == "publish" {
 		return publish(args[1:], nil, os.Stdout)
+	}
+	if len(args) > 0 && args[0] == "maestro" {
+		return maestro(args[1:])
 	}
 	if len(args) > 0 && args[0] == "capture" {
 		return capture(args[1:])
@@ -81,7 +84,7 @@ func run(args []string) error {
 		return e
 	}
 	defer closeB()
-	report, e := compare(a, b)
+	report, e := compare(a, b, pr.images)
 	if e != nil {
 		return e
 	}

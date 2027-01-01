@@ -10,8 +10,8 @@ steps:
             (
               cd "$work"
               curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL \
-                -o install.sh https://github.com/k4zy/snapbento/releases/download/v0.1.5/install.sh
-              bash install.sh --version v0.1.5 --bin-dir "$work/bin"
+                -o install.sh https://github.com/k4zy/snapbento/releases/download/v0.1.6/install.sh
+              bash install.sh --version v0.1.6 --bin-dir "$work/bin"
             )
             cd "$BITRISE_SOURCE_DIR"
             test "$(git rev-parse --is-shallow-repository)" = false
