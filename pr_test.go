@@ -40,7 +40,7 @@ func TestPRPortraits(t *testing.T) {
 		r := results(t, dir)
 		body := prFile(t, dir+"/pr.html")
 		s := r.PR
-		if r.Counts != (counts{New: 79}) || len(r.Cards) != 79 || s == nil || s.BodyBytes != len(body) || len(body) > 512<<10 || s.EligibleImages != 79 || s.EligibleCards != 79 || s.IncludedImages < 1 || s.IncludedImages >= 79 || s.IncludedCards != s.IncludedImages || s.OmittedCards != 79-s.IncludedCards || s.OmittedImages != s.OmittedCards {
+		if r.Counts != (counts{New: 79}) || len(r.Cards) != 79 || s == nil || s.BodyBytes != len(body) || len(body) > defaultPRBytes || s.EligibleImages != 79 || s.EligibleCards != 79 || s.IncludedImages < 1 || s.IncludedImages >= 79 || s.IncludedCards != s.IncludedImages || s.OmittedCards != 79-s.IncludedCards || s.OmittedImages != s.OmittedCards {
 			t.Fatalf("counts %+v stats %+v", r.Counts, s)
 		}
 		markup, _, _ := strings.Cut(body, "<script>")
@@ -98,7 +98,7 @@ func TestPRLimits(t *testing.T) {
 	render("less", []int{0, 1, 1}, "--pr-max-bytes", strconv.Itoa(size-1))
 	render("two", []int{0, 1, 1}, "--pr-max-images", "2")
 	render("ordered", []int{0, 0, 1}, "--pr-max-images", "1", "--pr-priority", "^d", "--pr-priority", ".*")
-	render("all", []int{3, 1, 1}, "--pr-max-images", "0", "--pr-max-bytes", "16777216")
+	render("all", []int{3, 1, 1}, "--pr-max-images", "0", "--pr-max-bytes", "1048576")
 	if err := run([]string{"compare", "--pr-max-bytes", "1", "a", "b"}); err == nil || !strings.Contains(err.Error(), "metadata") {
 		t.Fatalf("unexpected error %v", err)
 	}
@@ -111,7 +111,7 @@ func TestPRInvalid(t *testing.T) {
 	setup(t)
 	fixture(t, "a/c.png", 1, 1, 1)
 	fixture(t, "b/c.png", 1, 1, 1)
-	for _, arg := range []string{"--pr-max-images=-1", "--pr-max-bytes=0", "--pr-max-bytes=16777217", "--pr-max-bytes=1MiB", "--pr-priority=["} {
+	for _, arg := range []string{"--pr-max-images=-1", "--pr-max-bytes=0", "--pr-max-bytes=1048577", "--pr-max-bytes=1MiB", "--pr-priority=["} {
 		if run([]string{"compare", arg, "a", "b"}) == nil {
 			t.Fatal(arg)
 		}
@@ -123,7 +123,7 @@ func TestPRInvalid(t *testing.T) {
 
 func TestPRSkipOversized(t *testing.T) {
 	setup(t)
-	large := data("png", make([]byte, 400000))
+	large := data("png", make([]byte, 800000))
 	small := data("png", []byte{1})
 	r := report{Cards: []card{
 		{ID: "large", Status: "new", Pictures: []picture{{Label: "After", Full: large, Small: large}}},

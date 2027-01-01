@@ -161,9 +161,10 @@ the top-left aligned union. No perceptual tolerance or color profile conversion.
   is 0 (unlimited within the byte budget).
 
   `--pr-max-bytes` caps the complete HTML file, including markup and
-  inline images. The conservative default is 524288 bytes (512 KiB).
-  Values from 1 through 16777216 are accepted. The 16 MiB ceiling is
-  local. Acceptance above 512 KiB by GitHub has not been verified.
+  inline images. The default and maximum are 1048576 bytes (1 MiB).
+  In a live PR Artifact API test (2027-01-01), an exact 1048576-byte
+  ASCII HTML body was accepted and 1048577 bytes were rejected with HTTP 422.
+  Choose a smaller number for tighter bandwidth or platform constraints.
 
   In results.json, `PR` records `MaxBytes`, `MaxImages`, `BodyBytes` and
   eligible, included and omitted counts (e.g. `EligibleCards`,

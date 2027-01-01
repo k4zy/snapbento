@@ -201,11 +201,11 @@ func TestIncompleteManifest(t *testing.T) {
 }
 func TestSummary(t *testing.T) {
 	setup(t)
-	r := report{Cards: []card{{ID: "large", Pictures: []picture{{Small: data("png", make([]byte, 400000))}}}}}
+	r := report{Cards: []card{{ID: "large", Pictures: []picture{{Small: data("png", make([]byte, 800000))}}}}}
 	check(t, r.save("a"))
 	b, e := os.ReadFile("a/pr.html")
 	check(t, e)
-	if len(b) > 512<<10 || !bytes.Contains(b, []byte("Summary only")) {
+	if len(b) > defaultPRBytes || !bytes.Contains(b, []byte("Summary only")) {
 		t.Fatal("missing fallback")
 	}
 }

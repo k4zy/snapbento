@@ -112,11 +112,11 @@ Avoid shallow history and synthetic merge checkouts.
    before checkout, fetches full history at the event head SHA, disables
    persisted credentials and compares against the event base SHA.
    Optional workflow inputs: `allow_missing_baseline: true` (initial only),
-   `pr_max_bytes: 524288`, `pr_max_images: 0` (unlimited by image count,
+   `pr_max_bytes: 1048576`, `pr_max_images: 0` (unlimited by image count,
    subject to bytes), and `pr_priority` (one preview ID regexp).
    Only intact preview image groups that fit are embedded; results.json
    reports eligible/included/omitted counts. Use index.html for all originals.
-   Above 512 KiB, test the chosen limit against GitHub before relying on it.
+   The current API limit was verified at exactly 1 MiB; larger bodies are rejected.
 3. Download **snapbento-review** from the run for index.html, pr.html
    and results.json (seven days). A separate hosted job with Actions read
    and Pull requests write downloads that artifact, reads pr.html as data
@@ -186,7 +186,7 @@ bnt publish --repo "$GITHUB_REPOSITORY" --pr "$PR" --head "$HEAD_SHA" \
 Both `--repo` and `--name` above show their defaults. Names start with an
 ASCII letter or digit, allow letters, digits, dots, underscores and hyphens,
 and must fit in 231 characters. All-digit names identify artifact numbers
-and are rejected. Use a regular UTF-8 .html file up to 16 MiB. Review
+and are rejected. Use a regular UTF-8 .html file up to 1 MiB (1048576 bytes). Review
 what it contains before sharing. The CLI sends the file unchanged as
 embedded HTML without executing it. Keep the full offline report separately.
 

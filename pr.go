@@ -9,7 +9,10 @@ import (
 	"slices"
 )
 
-const defaultPRBytes = 512 << 10
+// GitHub's current REST endpoint accepted exactly 1 MiB and rejected
+// 1 MiB + 1 byte (2027-01-01). Count UTF-8 bytes conservatively.
+const maxPRBytes = 1 << 20
+const defaultPRBytes = maxPRBytes
 
 type prOptions struct {
 	MaxBytes, MaxImages int
@@ -18,7 +21,7 @@ type prOptions struct {
 
 func prFlags(flags *flag.FlagSet) *prOptions {
 	o := new(prOptions)
-	flags.IntVar(&o.MaxBytes, "pr-max-bytes", defaultPRBytes, "maximum pr.html bytes (1–16777216)")
+	flags.IntVar(&o.MaxBytes, "pr-max-bytes", defaultPRBytes, "maximum pr.html bytes (1–1048576)")
 	flags.IntVar(&o.MaxImages, "pr-max-images", 0, "maximum embedded PR images (0 = unlimited, groups stay intact)")
 	flags.Func("pr-priority", "preview ID regexp to prioritize (repeatable, first match wins)", func(pattern string) error {
 		re, err := regexp.Compile(pattern)
@@ -32,8 +35,8 @@ func prFlags(flags *flag.FlagSet) *prOptions {
 }
 
 func (o *prOptions) validate() error {
-	if o.MaxBytes < 1 || o.MaxBytes > 16<<20 {
-		return fmt.Errorf("--pr-max-bytes must be between 1 and 16777216")
+	if o.MaxBytes < 1 || o.MaxBytes > maxPRBytes {
+		return fmt.Errorf("--pr-max-bytes must be between 1 and 1048576")
 	}
 	if o.MaxImages < 0 {
 		return fmt.Errorf("--pr-max-images must be nonnegative")

@@ -17,7 +17,7 @@ import (
 	"unicode/utf8"
 )
 
-const maxPublishHTML = 16 << 20
+const maxPublishHTML = maxPRBytes
 
 var (
 	repoPattern     = regexp.MustCompile(`^[a-zA-Z0-9](-?[a-zA-Z0-9])*/[a-zA-Z0-9_.-]{1,100}$`)
@@ -27,7 +27,7 @@ var (
 )
 
 func readPublishHTML(path string) (string, error) {
-	invalid := errors.New("expected a regular, nonempty UTF-8 .html file up to 16 MiB")
+	invalid := errors.New("expected a regular, nonempty UTF-8 .html file up to 1 MiB (1048576 bytes)")
 	info, err := os.Lstat(path)
 	if err != nil || !strings.EqualFold(filepath.Ext(path), ".html") || !info.Mode().IsRegular() || info.Size() > maxPublishHTML {
 		return "", invalid
@@ -126,7 +126,7 @@ func publish(args []string, transport http.RoundTripper, out io.Writer) error {
 		publishedArtifact
 		Artifact *publishedArtifact `json:"artifact"`
 	}
-	if err = p.request(fmt.Sprintf("/artifacts/%d", result.Number), nil, &response); err != nil {
+	if err = p.request(fmt.Sprintf("/artifacts/%d?per_page=1", result.Number), nil, &response); err != nil {
 		return fmt.Errorf("artifact read-back: %w", err)
 	}
 	got := response.publishedArtifact
@@ -191,10 +191,11 @@ func (p *publisher) request(suffix string, upload *artifactContent, dst any) err
 	if res.StatusCode != 200 && !(upload != nil && res.StatusCode == 201) {
 		return fmt.Errorf("GitHub HTTP %d", res.StatusCode)
 	}
-	// JSON escapes can expand one input byte into six.
+	// JSON escapes can expand one input byte into six; read-back may
+	// include both the current artifact and one retained version.
 	limit := 1 << 20
 	if suffix != "" {
-		limit += 6 * maxPublishHTML
+		limit += 12 * maxPublishHTML
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, int64(limit+1)))
 	if err != nil || len(data) > limit || !utf8.Valid(data) || json.Unmarshal(data, dst) != nil {

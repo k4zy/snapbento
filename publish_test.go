@@ -81,7 +81,7 @@ func TestPublish(t *testing.T) {
 				flags = append(args, "--name", name, "--repo", "owner/repo")
 			}
 			want := map[string]string{"type": "embedded_html", "commit_oid": testSHA, "body": testHTML}
-			steps := []string{"GET " + path, "PUT " + path + "/artifacts/" + name, "GET " + path + "/artifacts/7", "GET " + path}
+			steps := []string{"GET " + path, "PUT " + path + "/artifacts/" + name, "GET " + path + "/artifacts/7?per_page=1", "GET " + path}
 			calls := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Header.Get("Authorization") != "Bearer "+token || r.Header.Get("Accept") != "application/vnd.github+json" || r.Header.Get("X-GitHub-Api-Version") != "2026-03-10" {

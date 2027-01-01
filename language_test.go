@@ -53,12 +53,12 @@ func TestLanguages(t *testing.T) {
 
 func TestJapaneseSummary(t *testing.T) {
 	setup(t)
-	r := report{Problems: []string{"<img onerror=alert(1)>"}, Cards: []card{{ID: "<script>", Status: "error", Error: "Before: image budget exceeded", Pictures: []picture{{Label: "After", Width: 30, Height: 20, Full: data("png", []byte{1}), Small: data("png", make([]byte, 400000))}}}}}
+	r := report{Problems: []string{"<img onerror=alert(1)>"}, Cards: []card{{ID: "<script>", Status: "error", Error: "Before: image budget exceeded", Pictures: []picture{{Label: "After", Width: 30, Height: 20, Full: data("png", []byte{1}), Small: data("png", make([]byte, 800000))}}}}}
 	check(t, r.saveLanguage("a", "ja", ""))
 	b, e := os.ReadFile("a/pr.html")
 	check(t, e)
 	html, _, _ := strings.Cut(string(b), "<script>")
-	if len(b) > 512<<10 || strings.Contains(html, "data:image") || strings.Contains(html, "<img onerror") || !strings.Contains(html, "結果のみ") || !strings.Contains(html, "画素数が上限") || !strings.Contains(html, "30 × 20 px") || !strings.Contains(html, "&lt;script&gt;") {
+	if len(b) > defaultPRBytes || strings.Contains(html, "data:image") || strings.Contains(html, "<img onerror") || !strings.Contains(html, "結果のみ") || !strings.Contains(html, "画素数が上限") || !strings.Contains(html, "30 × 20 px") || !strings.Contains(html, "&lt;script&gt;") {
 		t.Fatal("missing or unsafe Japanese summary")
 	}
 	full, e := os.ReadFile("a/index.html")
