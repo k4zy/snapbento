@@ -10,7 +10,7 @@ on:
         default: snapshots
       version:
         type: string
-        default: v0.1.4
+        default: v0.1.5
       allow_missing_baseline:
         type: boolean
         default: false

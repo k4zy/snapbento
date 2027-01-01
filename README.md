@@ -8,7 +8,7 @@ Go 1.25+ and the standard library. Git is needed for ref baselines. No dedicated
 macOS / Linux (no GitHub account required for public releases):
 
 ```bash
-curl -fsSL https://github.com/k4zy/snapbento/releases/download/v0.1.4/install.sh | bash -s -- --version v0.1.4
+curl -fsSL https://github.com/k4zy/snapbento/releases/download/v0.1.5/install.sh | bash -s -- --version v0.1.5
 export PATH="$HOME/.local/bin:$PATH"
 bnt --version
 ```
