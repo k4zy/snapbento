@@ -106,3 +106,25 @@ func TestCompactAllUnchangedNotice(t *testing.T) {
 		t.Fatal("all-unchanged compact report lacks a visible no-difference notice")
 	}
 }
+
+func TestMinimalHeaderAndNoExplanatoryBanner(t *testing.T) {
+	setup(t)
+	fixture(t, "a/card.png", 2, 2, 1)
+	fixture(t, "b/card.png", 2, 2, 9)
+	for _, lang := range []string{"ja", "en"} {
+		check(t, run([]string{"compare", "-lang", lang, "-out", lang, "a", "b"}))
+		for _, name := range []string{"index.html", "pr.html"} {
+			b, e := os.ReadFile(lang + "/" + name)
+			check(t, e)
+			markup, _, _ := strings.Cut(string(b), "<script>")
+			for _, value := range []string{`class="scope"`, `class="stage-bar"`, `class="hint"`, `data-i="title"`, `data-i="compact"`, `data-i="pink"`, `data-i="zoom"`} {
+				if strings.Contains(markup, value) {
+					t.Errorf("%s/%s includes unnecessary %s", lang, name, value)
+				}
+			}
+			if !strings.Contains(markup, `<h1 class="brand">`) || !strings.Contains(markup, `class="mob-toggle"`) || !strings.Contains(markup, `<article id="p-0"`) {
+				t.Fatal("missing essential review controls")
+			}
+		}
+	}
+}
