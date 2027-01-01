@@ -3,125 +3,248 @@
 <html lang="{{locale}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{if custom}}{{tr "custom"}}{{else if eq .Title "Visual review"}}{{tr "title"}}{{else}}{{.Title}}{{end}} · SnapBento</title>
 <style>
-:root{--sky:#edf7ff;--ink:#101c26;--muted:#536572;--line:#e1eaf0;--soft:#f2f6f9;--blue:#00649e;--lift:0 2px 9px -1px #00142814;--pad:clamp(16px,2vw,26px)}
+:root{
+ --sky:#edf7ff;--surface:#fff;--soft:#f3f7fb;--frame:#f8fbfd;--track:#dcecf9;
+ --line:#d7e5f0;--line-soft:#e3edf5;--line-strong:#bfd6e8;
+ --ink:#101c26;--muted:#4a5d6b;--blue:#006099;--blue-soft:#e4f4ff;--blue-line:#b8dff8;--focus:#0773bd;
+ --diff:#e51b55;--diff-soft:#fff3f6;--diff-line:#f3c7d4;
+ --danger:#982041;--danger-soft:#fff1f4;--danger-line:#f2c6d2;
+ --lift:0 1px 2px rgba(16,28,38,.04),0 4px 14px -2px rgba(0,56,94,.07);
+ --lift-sm:0 1px 2px rgba(16,28,38,.05),0 2px 6px -1px rgba(0,56,94,.06);
+ --pad:clamp(16px,2vw,24px);--ease:cubic-bezier(.22,1,.36,1)
+}
 *{box-sizing:border-box}
-body{margin:auto;max-width:1240px;padding:24px clamp(12px,4vw,48px) 64px;background:var(--sky);color:var(--ink);font:16px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif;overflow-wrap:anywhere}
+body{margin:0;padding:16px clamp(14px,3vw,32px) 48px;background:var(--sky);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","BIZ UDPGothic","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+.shell{max-width:1440px;margin:auto}
 h1,h2,p,figure{margin:0}
-h1{font-size:clamp(22px,3vw,30px);line-height:1.4;letter-spacing:-.02em}
-h2{font-size:18px;line-height:1.45;font-weight:600;margin:7px 0 2px}
-header,nav,.brand,.filters,.langs,.stats,.hint,button,label{display:flex;align-items:center;gap:8px}
-header,nav{justify-content:space-between;flex-wrap:wrap}
-.brand{font-size:21px;font-weight:750;letter-spacing:-.045em}
-.langs{background:#dfeefa;padding:4px;border-radius:16px;gap:0}
+h1,h2,.brand{font-feature-settings:"palt" 1}
+h1{font-size:clamp(18px,2.2vw,22px);font-weight:700;line-height:1.3;letter-spacing:-.02em}
+h2{font-size:18px;line-height:1.35;font-weight:650;letter-spacing:-.015em;margin:8px 0 4px;text-wrap:balance}
+header,.brand,.langs,.stats,.hint,button,label{display:flex;align-items:center;gap:8px}
+header{justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-bottom:14px}
+.head-left{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;min-width:0}
+.brand{font-size:20px;font-weight:750;letter-spacing:-.04em;line-height:1.2}
+.scope{font-size:13.5px;color:var(--muted)}
+.scope strong{color:var(--ink);font-weight:650}
+.langs{background:var(--track);padding:4px;border-radius:14px;gap:2px}
 button,input{font:inherit;color:inherit;border:none;background:none}
 button,summary{cursor:pointer}
-button{border-radius:99px;padding:0 13px;min-height:40px;font-weight:600;justify-content:center}
-button:hover,summary:hover{color:var(--blue);background:var(--soft)}
-button[aria-pressed=true]{color:var(--blue);background:white;box-shadow:var(--lift)}
-.langs button{border-radius:12px;min-height:34px;font-size:14px}
-:focus-visible,label:focus-within{outline:3px solid #0773bd;outline-offset:3px}
-.intro{margin:30px 0 20px}
-.intro p{margin-top:5px}
-nav,.intro p,.hint,.stats,summary,figcaption,small{font-size:14px;color:var(--muted)}
-nav{margin-bottom:16px;gap:14px}
-.filters,.stats,.hint{flex-wrap:wrap}
-.filters{gap:3px}
-.filters button{gap:6px}
-em{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums}
-label{background:white;border-radius:16px;padding:0 14px;box-shadow:var(--lift);height:44px;min-width:0;flex:1;max-width:320px;flex-basis:230px}
-input{width:100%;min-width:0;height:100%;padding:0}
+button{border-radius:99px;padding:0 12px;min-height:38px;font-weight:600;justify-content:center;border:1px solid transparent;transition:background-color 150ms var(--ease),color 150ms var(--ease),border-color 150ms var(--ease),box-shadow 150ms var(--ease)}
+button:hover:not(:disabled),summary:hover{color:var(--blue);background:rgba(255,255,255,.75)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button[aria-pressed=true]{color:var(--blue);background:var(--surface);border-color:var(--line-soft);box-shadow:var(--lift-sm)}
+.langs button{border-radius:10px;min-height:32px;padding:0 11px;font-size:13.5px}
+.langs button:hover:not([aria-pressed=true]){background:rgba(255,255,255,.55)}
+:focus-visible,label:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.hint,.stats,summary,figcaption,small,.omitted{font-size:13.5px;color:var(--muted)}
+.warn{color:var(--danger);background:var(--danger-soft);border:1px solid var(--danger-line);padding:11px 14px;border-radius:12px;margin:0 0 14px;line-height:1.5;font-size:13.5px}
+.workspace{display:grid;grid-template-columns:clamp(272px,26vw,340px) minmax(0,1fr);gap:18px;align-items:start}
+.sidebar{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;box-shadow:var(--lift);overflow:hidden}
+.side-head{padding:14px 14px 10px;border-bottom:1px solid var(--line-soft);background:var(--frame);display:flex;flex-direction:column;gap:10px}
+label{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px;box-shadow:var(--lift-sm);height:42px;min-width:0;width:100%;transition:border-color 150ms var(--ease)}
+label:hover{border-color:var(--line-strong)}
+label:focus-within{border-color:var(--focus)}
+input{width:100%;min-width:0;height:100%;padding:0;color:var(--ink);font-size:14px}
 input::placeholder{color:var(--muted)}
 input:focus-visible{outline:none}
 svg{flex:none}
-.hint{gap:2px 6px;margin:0 4px 15px}
-.dot:before{content:"";display:inline-block;width:9px;height:9px;background:#f0215c;border-radius:50%;margin-right:6px}
-article,.empty{background:white;border-radius:26px;box-shadow:var(--lift);padding:var(--pad);margin-bottom:18px}
-.stats{font-variant-numeric:tabular-nums;gap:6px 12px}
-b{color:var(--blue);background:#e6f5ff;border-radius:10px;padding:3px 10px;font-size:13px}
-[data-status=error] b,.warn{color:#982041;background:#fff1f4}
-.warn{padding:12px;border-radius:12px;margin:12px 0}
-summary{width:fit-content;padding:5px 0;border-radius:6px}
-small{display:block;user-select:all}
-article[data-status=unchanged]{padding-block:12px;margin-bottom:9px;border-radius:18px}
-section{display:flex;align-items:flex-start;gap:16px;margin-top:12px}
-figure{flex:1;min-width:0;text-align:center;border:1px solid var(--line);border-radius:16px;padding:0 8px 8px}
-figcaption{border-radius:15px 15px 0 0;margin:0 -8px 8px;padding:10px 4px;background:var(--soft);font-variant-numeric:tabular-nums}
-figcaption span{color:var(--ink);font-weight:600;margin-right:6px}
-[data-kind=Diff] figcaption span:before{content:"";display:inline-block;background:#f0215c;width:8px;height:8px;border-radius:50%;margin-right:6px}
-img{display:block;max-width:100%;margin:auto;background:repeating-conic-gradient(#e9edf0 0 25%,#fff 0 50%) 0/18px 18px}
+.filters{display:flex;flex-wrap:wrap;gap:4px}
+.filters button{min-height:32px;padding:0 9px;font-size:13px;gap:5px;color:var(--ink);border-radius:99px}
+.filters button:not([aria-pressed=true]):hover{border-color:var(--line-soft);background:var(--surface)}
+.filters button[aria-pressed=true]{background:var(--blue-soft);border-color:var(--blue-line);color:var(--blue);box-shadow:none}
+em{font-style:normal;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+button[aria-pressed=true] em{color:var(--blue)}
+.list{flex:1;min-height:0;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.list-empty{padding:20px 12px;text-align:center;font-size:13.5px;color:var(--muted);line-height:1.45}
+.item{display:flex;align-items:center;text-decoration:none;width:100%;justify-content:flex-start;text-align:left;border-radius:12px;padding:9px 11px;min-height:44px;font-weight:500;gap:9px;border:1px solid transparent;color:var(--ink);background:transparent;transition:background-color 150ms var(--ease),color 150ms var(--ease),border-color 150ms var(--ease),box-shadow 150ms var(--ease)}
+.item:hover{background:var(--soft);color:var(--ink)}
+.item[aria-current=true]{background:var(--blue-soft);border-color:var(--blue-line);color:var(--ink);box-shadow:var(--lift-sm)}
+.item-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted)}
+.item[data-status=changed] .item-dot{background:var(--diff)}
+.item[data-status=error] .item-dot{background:var(--danger)}
+.item[data-status=new] .item-dot,.item[data-status=deleted] .item-dot{background:var(--blue)}
+.item[data-status=unchanged] .item-dot{background:var(--line-strong)}
+.item-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.item-name{font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item[aria-current=true] .item-name{color:var(--blue)}
+.omitted{padding:10px 12px;border-top:1px solid var(--line-soft);background:var(--frame);line-height:1.45}
+.omitted strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.stage{min-width:0;display:flex;flex-direction:column;gap:14px}
+.mob-bar{display:none}
+.stage-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;padding:8px 14px;box-shadow:var(--lift-sm)}
+.hint{flex-wrap:wrap;gap:4px 12px;line-height:1.45}
+.dot:before{content:"";display:inline-block;width:8px;height:8px;background:var(--diff);border-radius:50%;margin-right:6px;vertical-align:middle}
+article,.empty{background:var(--surface);border:1px solid var(--line-soft);border-radius:22px;box-shadow:var(--lift);padding:var(--pad)}
+article{scroll-margin-top:16px}
+article:focus{outline:none}
+article:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.empty{color:var(--muted);text-align:center;padding:40px var(--pad)}
+.stats{flex-wrap:wrap;font-variant-numeric:tabular-nums;gap:6px 12px}
+.stats strong{color:var(--ink);font-weight:700}
+b{color:var(--blue);background:var(--blue-soft);border:1px solid var(--blue-line);border-radius:8px;padding:2px 9px;font-size:13px;font-weight:650;line-height:1.4}
+[data-status=error] b{color:var(--danger);background:var(--danger-soft);border:1px solid var(--danger-line)}
+[data-status=changed] b{color:var(--diff);background:var(--diff-soft);border:1px solid var(--diff-line)}
+summary{width:fit-content;padding:4px 8px;margin-left:-8px;border-radius:8px;transition:background-color 150ms var(--ease),color 150ms var(--ease)}
+small{display:block;user-select:all;margin-top:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--muted)}
+section{display:flex;align-items:flex-start;gap:14px;margin-top:14px}
+figure{flex:1;min-width:0;text-align:center;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--frame);padding:0 8px 8px;transition:border-color 160ms var(--ease),box-shadow 160ms var(--ease)}
+figcaption{margin:0 -8px 8px;border-bottom:1px solid var(--line-soft);padding:9px 10px;background:var(--soft);font-variant-numeric:tabular-nums;line-height:1.35}
+figcaption span{color:var(--ink);font-weight:650;margin-right:6px}
+[data-kind=Diff]{border-color:var(--diff-line)}
+[data-kind=Diff] figcaption{background:var(--diff-soft);border-bottom-color:var(--diff-line)}
+[data-kind=Diff] figcaption span:before{content:"";display:inline-block;background:var(--diff);width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+img{display:block;max-width:100%;height:auto;margin:auto;background:repeating-conic-gradient(#e9edf0 0 25%,#fff 0 50%) 0/16px 16px}
 .interactive figure img{cursor:zoom-in}
+.interactive figure:has(img:hover){border-color:var(--line-strong);box-shadow:var(--lift-sm)}
+.interactive [data-kind=Diff]:has(img:hover){border-color:var(--diff)}
 img:focus-visible{outline-offset:-4px}
-dialog{max-width:96vw;max-height:94vh;border:0;border-radius:20px;padding:12px}
-dialog::backdrop{background:#102535b8}
+dialog{max-width:96vw;max-height:94vh;border:1px solid rgba(255,255,255,.7);border-radius:18px;padding:12px;background:var(--surface);box-shadow:0 24px 60px rgba(10,25,38,.32)}
+dialog::backdrop{background:rgba(16,37,53,.72);backdrop-filter:blur(4px)}
 dialog img{max-width:none;cursor:zoom-out}
-dialog button{position:sticky;top:0;left:0;background:white;box-shadow:var(--lift);margin-bottom:10px}
-[hidden],.swipe,body:not(.interactive) :is(.langs,label,.zoom){display:none}
+dialog button{position:sticky;top:0;left:0;background:var(--surface);border:1px solid var(--line);box-shadow:var(--lift-sm);margin-bottom:10px}
+.mob-toggle{display:none}
+[hidden],.swipe,body:not(.interactive) :is(.langs,label,.zoom,.mob-bar,.mob-toggle){display:none}
 body:not(.interactive) .filters button{pointer-events:none;opacity:1}
-@media(max-width:940px){label{max-width:none;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:960px){
+ .workspace{grid-template-columns:minmax(0,1fr);gap:12px}
+ .mob-bar{display:flex;position:sticky;top:8px;z-index:20;pointer-events:none}
+ .mob-toggle{display:inline-flex;pointer-events:auto;min-height:38px;padding:0 12px;font-size:13.5px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;box-shadow:var(--lift-sm);flex:none}
+ .mob-toggle[aria-expanded=true]{background:var(--blue-soft);border-color:var(--blue-line);color:var(--blue)}
+ .sidebar{position:static;max-height:none;border-radius:18px}
+ .interactive .sidebar:not(.open){display:none}
+ .interactive .sidebar.open{position:fixed;left:12px;right:12px;top:56px;z-index:30;max-height:calc(100vh - 72px);box-shadow:0 16px 40px rgba(10,25,38,.22)}
+ .list{max-height:calc(100vh - 220px)}
+ article{scroll-margin-top:64px}
+}
 @media(max-width:680px){
- body{padding-top:16px}
- .brand{font-size:17px;gap:5px}.brand svg{width:28px}
- .langs button{font-size:13px;padding:0 8px}
- .intro{margin:22px 0 14px}
- .filters{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
- .filters button{padding:0 2px;font-size:13px;gap:4px}
- article{border-radius:20px}h2{font-size:16px}
- section{overflow:auto;scroll-snap-type:x mandatory;gap:10px}
+ body{padding:12px 12px 40px}
+ .brand{font-size:18px;gap:6px}.brand svg{width:30px;height:30px}
+ .langs button{font-size:13px;padding:0 10px;min-height:34px}
+ article{border-radius:18px}h2{font-size:16px}
+ .stage-bar{padding:8px 10px}
+ .mob-toggle{padding:0 10px;font-size:13px}
+ section{overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:4px}
  figure{flex:0 0 92%;scroll-snap-align:start}figure:only-child{flex-basis:100%}
  .swipe{display:inline}
 }
 </style>
 <body>
+<div class="shell">
 <header>
-<div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="white">
+<div class="head-left">
+<div class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="white">
 <rect width="36" height="36" rx="11" fill="#169ce5"/><rect x="7" y="8" width="9" height="20" rx="3"/><rect x="19" y="8" width="10" height="8" rx="3"/><rect x="19" y="19" width="10" height="9" rx="3" fill="#a9eaff"/></svg>SnapBento</div>
+<div>
+<h1>{{if custom}}{{template "t" "custom"}}{{else if ne .Title "Visual review"}}{{.Title}}{{else}}{{template "t" "title"}}{{end}}</h1>
+<p class="scope">{{template "t" "scope"}} · <strong>{{.Scope}}</strong></p>
+</div>
+</div>
 <div class="langs" role="group" aria-label="{{tr "language"}}"><button lang="ja">日本語</button><button lang="en">English</button></div>
 </header>
-<div class="intro">
-<h1>{{template "t" "title"}}</h1>
-{{if custom}}<p>{{template "t" "custom"}}</p>{{else if ne .Title "Visual review"}}<p>{{.Title}}</p>{{end}}
-<p>{{template "t" "scope"}} · <strong>{{.Scope}}</strong></p>
-</div>
 {{if .Problems}}<div class="warn">{{template "t" "incomplete"}}{{range .Problems}}<p>{{.}}</p>{{end}}</div>{{end}}
-<nav aria-label="{{tr "filters"}}">
-<div class="filters">
-<button disabled data-mode="all" aria-pressed="true">{{template "t" "all"}} <em>{{len .Cards}}</em></button>
+{{if .Summary}}<p class="warn">{{template "t" "summary"}}</p>{{end}}
+<div class="workspace">
+<aside class="sidebar" id="sidebar" aria-label="{{tr "sidebar"}}">
+<div class="side-head">
+<label><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="{{tr "search"}}" placeholder="{{tr "search"}}"></label>
+<nav class="filters" aria-label="{{tr "filters"}}">
+<button disabled data-mode="all" aria-pressed="true">{{template "t" "all"}} <em id="all-count">{{len .Cards}}</em></button>
 <button disabled data-mode="changed">{{template "t" "changed"}} <em>{{.Counts.Changed}}</em></button>
 <button disabled data-mode="new">{{template "t" "new"}} <em>{{.Counts.New}}</em></button>
 <button disabled data-mode="deleted">{{template "t" "deleted"}} <em>{{.Counts.Deleted}}</em></button>
 <button disabled data-mode="error">{{template "t" "error"}} <em>{{.Counts.Error}}</em></button>
 <button disabled data-mode="unchanged">{{template "t" "unchanged"}} <em>{{.Counts.Unchanged}}</em></button>
-</div>
-<label><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="{{tr "search"}}" placeholder="{{tr "search"}}"></label>
 </nav>
-{{if .Summary}}<p class="warn">{{template "t" "summary"}}</p>{{else}}
-<div class="hint">{{if .Compact}}{{template "t" "compact"}}{{end}}<span class="dot">{{template "t" "pink"}}</span><span class="zoom">{{template "t" "zoom"}}</span><span class="swipe">{{template "t" "swipe"}}</span></div>{{end}}
-<main>
-<p role="status" class="empty" {{if .Cards}}hidden>{{template "t" "empty"}}{{else}}>{{template "t" "none"}}{{end}}</p>
-{{range .Cards}}
-<article data-status="{{.Status}}">
-{{if eq .Status "unchanged"}}<details><summary>{{.Name}} · {{template "t" .Status}}</summary>{{else}}
-<div class="stats"><b>{{template "t" .Status}}</b>{{if .Resized}}{{template "t" "resized"}}{{end}}{{if .Changed}}<strong>{{printf "%.2f" .Percent}}%</strong> <span>{{.Changed}} / {{.Total}} {{template "t" "pixels"}}</span>{{end}}</div>
-<h2>{{.Name}}</h2>{{end}}
-<details><summary>{{template "t" "id"}}</summary><small>{{.ID}}</small></details>
-{{if .Error}}<div class="warn">{{template "t" .Issue}}<p>{{template "t" "details"}} · {{.Error}}</p></div>{{end}}
-{{if $.Summary}}<p>{{range .Pictures}}{{template "t" .Label}} {{.Width}} × {{.Height}} px {{end}}</p>{{else}}
-<section>{{range .Pictures}}<figure data-kind="{{.Label}}"><figcaption>{{template "t" .Label}} {{.Width}} × {{.Height}} px</figcaption>
-{{if $.Compact}}{{if .Small}}<img loading="lazy" alt="{{tr .Label}}" src="{{.Small}}">{{end}}{{else}}<img loading="lazy" alt="{{tr .Label}}" src="{{.Full}}">{{end}}</figure>{{end}}</section>{{end}}
-{{if eq .Status "unchanged"}}</details>{{end}}</article>{{end}}</main>
-<dialog aria-label="{{tr "large"}}"><button>{{template "t" "close"}} ×</button><img alt="{{tr "large"}}"></dialog>
+</div>
+<div class="list">
+{{range $i, $c := .Cards}}{{if or (not $.Compact) $.Summary (ne $c.Status "unchanged")}}
+<a class="item" href="#p-{{$i}}" data-idx="{{$i}}" data-status="{{$c.Status}}" data-search="{{$c.Name}} {{$c.ID}} {{$c.Status}}">
+<span class="item-dot" aria-hidden="true"></span>
+<span class="item-body">
+<span class="item-name">{{$c.Name}}</span>
+<span class="item-meta">{{template "t" $c.Status}}{{if $c.Changed}} · {{printf "%.2f" $c.Percent}}%{{end}}{{if $c.Resized}} · {{template "t" "resized"}}{{end}}</span>
+</span>
+</a>
+{{end}}{{end}}
+<p role="status" class="list-empty" hidden>{{template "t" "empty"}}</p>
+</div>
+{{if and .Compact (not .Summary) .Counts.Unchanged}}
+<div class="omitted"><strong>{{.Counts.Unchanged}}</strong> {{template "t" "omitted"}}</div>
+{{end}}
+</aside>
+<main class="stage">
+<div class="mob-bar"><button type="button" class="mob-toggle" aria-controls="sidebar" aria-expanded="false">{{template "t" "toggleList"}}</button></div>
+{{if not .Summary}}
+<div class="stage-bar">
+<div class="hint">{{if .Compact}}{{template "t" "compact"}}{{end}}<span class="dot">{{template "t" "pink"}}</span><span class="zoom">{{template "t" "zoom"}}</span><span class="swipe">{{template "t" "swipe"}}</span></div>
+</div>
+{{end}}
+{{if not .Cards}}<p role="status" class="empty">{{template "t" "none"}}</p>{{else if and .Compact (not .Summary) (eq .Counts.Unchanged (len .Cards))}}<p role="status" class="empty"><strong>{{template "t" "noChanges"}}</strong><br>{{.Counts.Unchanged}} {{template "t" "omitted"}}</p>{{end}}
+{{range $i, $c := .Cards}}{{if or (not $.Compact) $.Summary (ne $c.Status "unchanged")}}
+<article id="p-{{$i}}" data-idx="{{$i}}" data-status="{{$c.Status}}" tabindex="-1">
+<div class="stats"><b>{{template "t" $c.Status}}</b>{{if $c.Resized}}{{template "t" "resized"}}{{end}}{{if $c.Changed}}<strong>{{printf "%.2f" $c.Percent}}%</strong> <span>{{$c.Changed}} / {{$c.Total}} {{template "t" "pixels"}}</span>{{end}}</div>
+<h2>{{$c.Name}}</h2>
+<details><summary>{{template "t" "id"}}</summary><small>{{$c.ID}}</small></details>
+{{if $c.Error}}<div class="warn">{{template "t" $c.Issue}}<p>{{template "t" "details"}} · {{$c.Error}}</p></div>{{end}}
+{{if $.Summary}}<p>{{range $c.Pictures}}{{template "t" .Label}} {{.Width}} × {{.Height}} px {{end}}</p>{{else}}
+<section>{{range $c.Pictures}}{{if or (not $.Compact) .Small}}<figure data-kind="{{.Label}}"><figcaption>{{template "t" .Label}} {{.Width}} × {{.Height}} px</figcaption>
+{{if $.Compact}}<img loading="lazy" width="{{.Width}}" height="{{.Height}}" alt="{{tr .Label}}" src="{{.Small}}">{{else}}<img loading="lazy" width="{{.Width}}" height="{{.Height}}" alt="{{tr .Label}}" src="{{.Full}}">{{end}}</figure>{{end}}{{end}}</section>{{end}}
+</article>
+{{end}}{{end}}
+</main>
+</div>
+</div>
+<dialog aria-label="{{tr "large"}}"><button type="button">{{template "t" "close"}} ×</button><img alt="{{tr "large"}}"></dialog>
 <script>
-const labels={{labels}}, q=document.querySelector('input'), modal=document.querySelector('dialog');
-const modes=document.querySelectorAll('[data-mode]'), cards=document.querySelectorAll('article');
-const languages=document.querySelectorAll('.langs button'), images=document.querySelectorAll('figure img');
-let mode='all';
-function filter(){
-  let count=0;
-  for(const c of cards){
-    c.hidden=(mode!=='all'&&c.dataset.status!==mode)||!c.textContent.toLowerCase().includes(q.value.trim().toLowerCase());
-    if(!c.hidden) count++;
+const labels={{labels}},q=document.querySelector('input'),modal=document.querySelector('dialog');
+const sidebar=document.getElementById('sidebar'),mobToggle=document.querySelector('.mob-toggle');
+const modes=document.querySelectorAll('[data-mode]'),items=[...document.querySelectorAll('.item')];
+const articles=[...document.querySelectorAll('article')];
+const cards=new Map(articles.map(c=>[c.dataset.idx,c]));
+const languages=document.querySelectorAll('.langs button'),images=document.querySelectorAll('figure img');
+const listEmpty=document.querySelector('.list-empty'),allCount=document.getElementById('all-count');
+const omittedUnchanged={{if and .Compact (not .Summary)}}{{.Counts.Unchanged}}{{else}}0{{end}};
+const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let mode='all',activeIdx=null,visible=[],lockUntil=0,raf=0;
+if(omittedUnchanged>0&&allCount)allCount.textContent=items.length;
+function setActive(idx,scrollSidebar){
+  activeIdx=idx;
+  for(const it of items){
+    const on=it.dataset.idx===idx;
+    it.setAttribute('aria-current',on?'true':'false');
+    if(on&&scrollSidebar&&!it.hidden)it.scrollIntoView({block:'nearest'});
   }
-  document.querySelector('.empty').hidden=count>0;
+}
+function jumpTo(idx,closeMobile){
+  const target=cards.get(idx);
+  if(!target)return;
+  setActive(idx,false);
+  lockUntil=Date.now()+700;
+  if(closeMobile&&sidebar.classList.contains('open')){
+    sidebar.classList.remove('open');
+    mobToggle.setAttribute('aria-expanded','false');
+  }
+  target.scrollIntoView({behavior:reducedMotion.matches?'auto':'smooth',block:'start'});
+  target.focus({preventScroll:true});
+}
+function filter(){
+  const term=q.value.trim().toLowerCase();
+  visible=[];
+  for(const it of items){
+    const match=(mode==='all'||it.dataset.status===mode)&&(!term||it.dataset.search.toLowerCase().includes(term)||it.textContent.toLowerCase().includes(term));
+    it.hidden=!match;
+    if(match)visible.push(it);
+  }
+  if(!visible.length){
+    const lang=document.documentElement.lang;
+    const tr=k=>labels[k][lang==='ja'?1:0];
+    listEmpty.textContent=(mode==='unchanged'&&omittedUnchanged>0)?(omittedUnchanged+' '+tr('omitted')):tr(items.length?'empty':'none');
+    listEmpty.hidden=false;
+  }else{
+    listEmpty.hidden=true;
+  }
 }
 function language(lang){
   document.documentElement.lang=lang;
@@ -133,6 +256,7 @@ function language(lang){
   q.setAttribute('aria-label',tr('search'));
   document.querySelector('.langs').setAttribute('aria-label',tr('language'));
   document.querySelector('nav').setAttribute('aria-label',tr('filters'));
+  sidebar.setAttribute('aria-label',tr('sidebar'));
   modal.setAttribute('aria-label',tr('large'));
   for(const im of images){
     im.alt=tr(im.parentElement.dataset.kind);
@@ -148,6 +272,53 @@ for(const b of modes)b.onclick=()=>{
   for(const x of modes)x.setAttribute('aria-pressed',x===b);
   filter();
 };
+for(const it of items)it.onclick=e=>{
+  e.preventDefault();
+  jumpTo(it.dataset.idx,true);
+};
+mobToggle.onclick=()=>{
+  const open=sidebar.classList.toggle('open');
+  mobToggle.setAttribute('aria-expanded',open?'true':'false');
+};
+window.addEventListener('scroll',()=>{
+  if(raf||Date.now()<lockUntil||!articles.length)return;
+  raf=requestAnimationFrame(()=>{
+    raf=0;
+    const atBottom=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4;
+    let best=atBottom?articles[articles.length-1]:articles[0];
+    if(!atBottom){
+      for(const a of articles){
+        if(a.getBoundingClientRect().top<=120)best=a;
+        else break;
+      }
+    }
+    if(best&&best.dataset.idx!==activeIdx)setActive(best.dataset.idx,true);
+  });
+},{passive:true});
+document.addEventListener('keydown',e=>{
+  if(modal.open){
+    if(e.key==='Escape')modal.close();
+    return;
+  }
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='Escape'&&sidebar.classList.contains('open')){
+    sidebar.classList.remove('open');
+    mobToggle.setAttribute('aria-expanded','false');
+    mobToggle.focus();
+    return;
+  }
+  const tag=document.activeElement&&document.activeElement.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA')return;
+  if(sidebar.contains(document.activeElement)&&(e.key==='ArrowDown'||e.key==='ArrowUp')&&visible.length){
+    const i=visible.indexOf(document.activeElement);
+    if(i>=0){
+      e.preventDefault();
+      const next=Math.min(visible.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)));
+      visible[next].focus();
+    }
+  }
+});
+if(items.length)setActive(items[0].dataset.idx,false);
 for(const im of images){
   im.tabIndex=0;
   im.setAttribute('role','button');

@@ -31,12 +31,16 @@ var labels = map[string][2]string{
 	"filters":    {"Filter previews", "プレビューの絞り込み"},
 	"language":   {"Language", "表示言語"},
 	"empty":      {"No matches. Try another name or filter.", "見つかりませんでした。検索語や絞り込みを変えてみてください。"},
+	"noChanges":  {"No visual differences.", "画像の差分はありません。"},
 	"none":       {"No previews to compare.", "比較できるプレビューがありません。"},
 	"close":      {"Close", "閉じる"},
 	"large":      {"Enlarged preview", "拡大プレビュー"},
 	"incomplete": {"Some previews are missing. Check the capture log.", "プレビューがそろっていません。撮影ログをご確認ください。"},
 	"failed":     {"Couldn’t compare this preview. Check the source images and capture log.", "比較できませんでした。元の画像と撮影ログをご確認ください。"},
 	"details":    {"Diagnostic details", "エラーの詳細"},
+	"sidebar":    {"Preview list", "プレビュー一覧"},
+	"toggleList": {"Previews", "一覧"},
+	"omitted":    {"unchanged previews omitted in compact PR report. Open index.html to view all.", "件の変更なしプレビューは縮小版では省略されています。すべて確認するには index.html を開いてください。"},
 }
 
 // Keep the original diagnostic alongside a localized explanation.
