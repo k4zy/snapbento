@@ -89,6 +89,7 @@ func TestMaestroRunner(t *testing.T) {
 	t.Setenv("FLOW", flow)
 	check(t, os.WriteFile(filepath.Join(dir, "maestro"), []byte(`#!/bin/sh
 set -eu
+[ "$MAESTRO_CLI_NO_ANALYTICS" = 1 ] && [ "$MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED" = true ] || exit 2
 [ "$#" = 6 ] && [ "$1" = --device=emulator-5680 ] && [ "$2" = test ] && [ "$3" = --flatten-debug-output ] && [ "$6" = "$FLOW" ] || exit 3
 root=${5#--test-output-dir=}
 [ "$root" != "$5" ] && [ ! -e "$root" ] || exit 4

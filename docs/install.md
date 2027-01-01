@@ -1,6 +1,6 @@
 # Install SnapBento
 
-The examples target v0.1.5. Public [releases](https://github.com/k4zy/snapbento/releases)
+The examples target v0.1.6. Public [releases](https://github.com/k4zy/snapbento/releases)
 need no GitHub account, Go toolchain or Homebrew tap.
 
 ## macOS and Linux
@@ -9,8 +9,8 @@ Use curl, Bash, tar and either shasum or sha256sum. In a fresh directory,
 download and review the script before running it.
 
 ```bash
-curl -fsSL -o install.sh https://github.com/k4zy/snapbento/releases/download/v0.1.5/install.sh
-bash install.sh --version v0.1.5 --bin-dir "$HOME/.local/bin"
+curl -fsSL -o install.sh https://github.com/k4zy/snapbento/releases/download/v0.1.6/install.sh
+bash install.sh --version v0.1.6 --bin-dir "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
 bnt compare -help
 ```
@@ -52,8 +52,8 @@ untrusted PR jobs.
 ```bash
 set -euo pipefail
 tools=$(mktemp -d)
-curl -fsSL -o "$tools/install.sh" https://github.com/k4zy/snapbento/releases/download/v0.1.5/install.sh
-bash "$tools/install.sh" --version v0.1.5 --bin-dir "$tools/bin"
+curl -fsSL -o "$tools/install.sh" https://github.com/k4zy/snapbento/releases/download/v0.1.6/install.sh
+bash "$tools/install.sh" --version v0.1.6 --bin-dir "$tools/bin"
 export PATH="$tools/bin:$PATH"
 if [[ -n ${GITHUB_PATH:-} ]]; then echo "$tools/bin" >> "$GITHUB_PATH"; fi
 bnt compare -help
@@ -70,7 +70,7 @@ In a fresh PowerShell directory, select `amd64` for x64 or `arm64` for ARM64.
 $ErrorActionPreference = 'Stop'
 $arch = 'amd64'
 $zip = "snapbento_windows_$arch.zip"
-$base = 'https://github.com/k4zy/snapbento/releases/download/v0.1.5'
+$base = 'https://github.com/k4zy/snapbento/releases/download/v0.1.6'
 Invoke-WebRequest "$base/$zip" -OutFile $zip
 Invoke-WebRequest "$base/SHA256SUMS" -OutFile SHA256SUMS
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash

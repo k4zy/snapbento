@@ -10,7 +10,7 @@ project Gradle wrapper before starting. No emulator or Python required.
 
 ## Install and capture
 
-The examples use the public v0.1.5 assets on macOS or Linux without a token.
+The examples use the public v0.1.6 assets on macOS or Linux without a token.
 To build from source, use Go 1.25+ in the SnapBento checkout and put the
 build directory on PATH.
 For [v0.1.0](install.md), the reusable workflow also accepts an explicit
@@ -21,9 +21,9 @@ references to v0.1.0 and use `"$work/bin/snapbento"` for both commands.
 ```bash
 set -euo pipefail
 work=$(mktemp -d)
-curl -fsSL -o "$work/install.sh" https://github.com/k4zy/snapbento/releases/download/v0.1.5/install.sh
+curl -fsSL -o "$work/install.sh" https://github.com/k4zy/snapbento/releases/download/v0.1.6/install.sh
 # Review the installer from the trusted release first.
-bash "$work/install.sh" --version v0.1.5 --bin-dir "$HOME/.local/bin"
+bash "$work/install.sh" --version v0.1.6 --bin-dir "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
 bnt --version
 ```
@@ -106,7 +106,7 @@ Avoid shallow history and synthetic merge checkouts.
    with Bash, curl, Git, tar and sha256sum or shasum. Do not attach a
    self-hosted runner to a public repository; for public consumers adapt
    the workflow to a GitHub-hosted runner and provision Android CLI/Packs.
-   GitHub CLI is only needed for legacy/private installation. The v0.1.5
+   GitHub CLI is only needed for legacy/private installation. The v0.1.6
    publisher uses bnt and an explicit token, without gh or jq.
    Use a current runner supporting checkout v7. The workflow installs
    before checkout, fetches full history at the event head SHA, disables
@@ -154,7 +154,7 @@ uploads that directory to build artifacts with the public page disabled.
 Use a dedicated deploy directory or check its other contents first.
 
 Optionally run the following in a **separate trusted publisher** on a
-clean machine with a trusted v0.1.5 bnt install. Download only snapbento-pr.html from the
+clean machine with a trusted v0.1.6 bnt install. Download only snapbento-pr.html from the
 successful build as data. Supply REPO (owner/name), PR number and HEAD_SHA
 from verified build and PR metadata, and GH_TOKEN with Pull requests write
 only on that consumer repository. Verify the build belongs to this PR head
@@ -172,7 +172,7 @@ images on GitHub Actions.
 
 ## Publish with bnt
 
-Use the trusted v0.1.5 release and pin and verify its binary in
+Use the trusted v0.1.6 release and pin and verify its binary in
 a separate publishing job. Keep the build job read-only. Verify the build's
 repository, PR number and full 40-digit head SHA from trusted metadata.
 Download only the matching preview as data into a clean directory. Never

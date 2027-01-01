@@ -8,7 +8,7 @@ Go 1.25+ and the standard library. Git is needed for ref baselines. No dedicated
 macOS / Linux (no GitHub account required for public releases):
 
 ```bash
-curl -fsSL https://github.com/k4zy/snapbento/releases/download/v0.1.5/install.sh | bash -s -- --version v0.1.5
+curl -fsSL https://github.com/k4zy/snapbento/releases/download/v0.1.6/install.sh | bash -s -- --version v0.1.6
 export PATH="$HOME/.local/bin:$PATH"
 bnt --version
 ```
@@ -154,7 +154,7 @@ the top-left aligned union. No perceptual tolerance or color profile conversion.
   ```
 
   For sharper PR images, use a build whose `bnt compare -help` lists
-  `--pr-max-width` (these options are unavailable in v0.1.5).
+  `--pr-max-width` (these options require v0.1.6 or later).
 
   ```sh
   bnt compare --pr-max-width 640 --pr-max-height 1400 --pr-jpeg-quality 90 before after

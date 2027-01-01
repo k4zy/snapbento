@@ -30,7 +30,7 @@ bnt maestro -suite shop-pixel-en -flow shop.yaml -device emulator-5554 \
 
 Use a new output name each time. SnapBento invokes Maestro directly with
 the supplied device and flow, a fresh test output directory and separate
-debug output. Keep the entire local-runs directory private and ignored by
+debug output. SnapBento disables Maestro CLI analytics for its subprocess only. Keep the entire local-runs directory private and ignored by
 Git. Hidden sibling directories named .maestro-run-* retain raw screenshots,
 commands and runner.log, which may contain secrets.
 

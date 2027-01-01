@@ -103,6 +103,8 @@ func runMaestro(flow, device, dir string) (string, error) {
 	}
 	artifacts := filepath.Join(raw, "artifacts")
 	cmd := exec.Command("maestro", "--device="+device, "test", "--flatten-debug-output", "--debug-output="+raw, "--test-output-dir="+artifacts, path)
+	// Keep a local screenshot run independent of optional Maestro analytics.
+	cmd.Env = append(os.Environ(), "MAESTRO_CLI_NO_ANALYTICS=1", "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true")
 	cmd.Stdout, cmd.Stderr = log, log
 	err = errors.Join(cmd.Run(), log.Close())
 	if errors.Is(err, exec.ErrNotFound) {
