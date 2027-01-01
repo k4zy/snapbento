@@ -50,6 +50,14 @@ func (c card) Name() string {
 	return parts[len(parts)-1]
 }
 
+func (c card) ShortName() string {
+	name := strings.TrimRight(c.Name(), "/\\")
+	if i := strings.LastIndexAny(name, "/\\"); i >= 0 && i+1 < len(name) {
+		return name[i+1:]
+	}
+	return c.Name()
+}
+
 func data(kind string, b []byte) template.URL {
 	return template.URL("data:image/" + kind + ";base64," + base64.StdEncoding.EncodeToString(b))
 }

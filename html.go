@@ -41,7 +41,11 @@ func (r report) savePR(dir, language, titleJA string, opts *prOptions) error {
 	}
 	t, e := template.New("report").Funcs(template.FuncMap{
 		"included": func(i int) bool { return included[i] },
-		"tr":       tr, "locale": func() string { return locale }, "auto": func() bool { return language == "auto" },
+		"omitted": func(i int) bool {
+			c := r.Cards[i]
+			return !included[i] && c.Status != "unchanged" && len(c.Pictures) > 0
+		},
+		"tr": tr, "locale": func() string { return locale }, "auto": func() bool { return language == "auto" },
 		"labels": func() map[string][2]string { return texts },
 		"custom": func() bool { return titleJA != "" },
 	}).Parse(page)

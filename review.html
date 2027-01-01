@@ -2,6 +2,7 @@
 {{end -}}
 {{define "images"}}<section>{{range .Pictures}}<figure data-kind="{{.Label}}">{{template "caption" .}}<img loading="lazy" width="{{.Width}}" height="{{.Height}}" alt="{{tr .Label}}" src="{{.Small}}"></figure>{{end}}</section>{{end -}}
 {{define "metadata"}}<p>{{range .Pictures}}{{template "t" .Label}} {{.Width}} × {{.Height}} px {{end}}</p><p class="warn">{{template "t" "summary"}}</p>{{end -}}
+{{define "prSummary"}}{{if .EligibleImages}}<strong>{{.IncludedImages}}/{{.EligibleImages}}</strong>{{template "t" "prShown"}}<strong>{{.OmittedImages}}</strong>{{template "t" "prOmitted"}}{{else}}{{template "t" "prNoImages"}}{{end}}{{end -}}
 {{define "t"}}<span data-i="{{.}}">{{tr .}}</span>{{end -}}
 <!doctype html>
 <html lang="{{locale}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -29,6 +30,8 @@ header{justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-bottom:
 .head-left{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;min-width:0}
 .brand{font-size:20px;font-weight:750;letter-spacing:-.04em;line-height:1.2}
 .custom-title{font-size:16px;font-weight:650;line-height:1.35}
+.pr-summary{font-size:13.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line-soft);border-radius:99px;padding:4px 12px;font-variant-numeric:tabular-nums;box-shadow:var(--lift-sm)}
+.pr-summary strong{color:var(--ink);font-weight:700}
 .langs{background:var(--track);padding:4px;border-radius:14px;gap:2px}
 button,input{font:inherit;color:inherit;border:none;background:none}
 button,summary{cursor:pointer}
@@ -69,9 +72,10 @@ button[aria-pressed=true] em{color:var(--blue)}
 .item[data-status=unchanged] .item-dot{background:var(--line-strong)}
 .item-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
 .item-name{font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body:not(.interactive) .item-name{direction:rtl;text-align:left}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .item-meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item[data-omitted="1"] .item-meta::after{content:" · Omitted";color:var(--danger);font-weight:600}
+html[lang="ja"] .item[data-omitted="1"] .item-meta::after{content:" · 省略"}
 .item[aria-current=true] .item-name{color:var(--blue)}
 .omitted{padding:10px 12px;border-top:1px solid var(--line-soft);background:var(--frame);line-height:1.45}
 .omitted strong{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -96,14 +100,14 @@ figcaption span{color:var(--ink);font-weight:650;margin-right:6px}
 [data-kind=Diff]{border-color:var(--diff-line)}
 [data-kind=Diff] figcaption{background:var(--diff-soft);border-bottom-color:var(--diff-line)}
 [data-kind=Diff] figcaption span:before{content:"";display:inline-block;background:var(--diff);width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
-img{display:block;max-width:100%;height:auto;margin:auto;background:repeating-conic-gradient(#e9edf0 0 25%,#fff 0 50%) 0/16px 16px}
+img{display:block;width:auto;max-width:100%;height:auto;margin:auto;background:repeating-conic-gradient(#e9edf0 0 25%,#fff 0 50%) 0/16px 16px}
 .interactive figure img{cursor:zoom-in}
 .interactive figure:has(img:hover){border-color:var(--line-strong);box-shadow:var(--lift-sm)}
 .interactive [data-kind=Diff]:has(img:hover){border-color:var(--diff)}
 img:focus-visible{outline-offset:-4px}
 dialog{max-width:96vw;max-height:94vh;border:1px solid rgba(255,255,255,.7);border-radius:18px;padding:12px;background:var(--surface);box-shadow:0 24px 60px rgba(10,25,38,.32)}
 dialog::backdrop{background:rgba(16,37,53,.72);backdrop-filter:blur(4px)}
-dialog img{max-width:none;cursor:zoom-out}
+dialog img{width:auto;height:auto;max-width:none;cursor:zoom-out}
 dialog button{position:sticky;top:0;left:0;background:var(--surface);border:1px solid var(--line);box-shadow:var(--lift-sm);margin-bottom:10px}
 .mob-toggle{display:none}
 [hidden],body:not(.interactive) :is(.langs,label,.mob-bar,.mob-toggle){display:none}
@@ -137,6 +141,7 @@ body:not(.interactive) .filters button{pointer-events:none;opacity:1}
 <h1 class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="white">
 <rect width="36" height="36" rx="11" fill="#0969da"/><rect x="7" y="8" width="9" height="20" rx="3"/><rect x="19" y="8" width="10" height="8" rx="3"/><rect x="19" y="19" width="10" height="9" rx="3" fill="#b6e3ff"/></svg>SnapBento</h1>
 {{if custom}}<p class="custom-title">{{template "t" "custom"}}</p>{{else if ne .Title "Visual review"}}<p class="custom-title">{{.Title}}</p>{{end}}
+{{if .Compact}}<p class="pr-summary" role="status">{{template "prSummary" .PR}}</p>{{end}}
 </div>
 <div class="langs" role="group" aria-label="{{tr "language"}}"><button lang="ja">日本語</button><button lang="en">English</button></div>
 </header>
@@ -154,14 +159,15 @@ body:not(.interactive) .filters button{pointer-events:none;opacity:1}
 <button disabled data-mode="deleted">{{template "t" "deleted"}} <em>{{.Counts.Deleted}}</em></button>
 <button disabled data-mode="error">{{template "t" "error"}} <em>{{.Counts.Error}}</em></button>
 <button disabled data-mode="unchanged">{{template "t" "unchanged"}} <em>{{.Counts.Unchanged}}</em></button>
+{{if .Compact}}<button disabled data-mode="omitted">{{template "t" "omittedFilter"}} <em>{{.PR.OmittedCards}}</em></button>{{end}}
 </nav>
 </div>
 <div class="list">
 {{range $i, $c := .Cards}}{{if or (not $.Compact) (ne $c.Status "unchanged")}}
-<a class="item" href="#p-{{$i}}" data-idx="{{$i}}" data-status="{{$c.Status}}" data-search="{{$c.Name}} {{$c.ID}} {{$c.Status}}" title="{{$c.Name}}">
+<a class="item" href="#p-{{$i}}" data-idx="{{$i}}" data-status="{{$c.Status}}"{{if $.Compact}} data-omitted="{{if omitted $i}}1{{else}}0{{end}}"{{end}} data-search="{{$c.Name}} {{$c.ID}} {{$c.Status}}" title="{{$c.Name}}">
 <span class="item-dot" aria-hidden="true"></span>
 <span class="item-body">
-<span class="item-name">{{$c.Name}}</span>
+<span class="item-name">{{if ne $c.ShortName $c.Name}}<span class="sr-only">{{$c.Name}}</span><span aria-hidden="true">{{$c.ShortName}}</span>{{else}}{{$c.Name}}{{end}}</span>
 <span class="item-meta">{{template "t" $c.Status}}{{if $c.Changed}} · {{printf "%.2f" $c.Percent}}%{{end}}{{if $c.Resized}} · {{template "t" "resized"}}{{end}}</span>
 </span>
 </a>
@@ -199,63 +205,6 @@ const languages=document.querySelectorAll('.langs button'),images=document.query
 const listEmpty=document.querySelector('.list-empty'),allCount=document.getElementById('all-count');
 const omittedUnchanged={{if .Compact}}{{.Counts.Unchanged}}{{else}}0{{end}};
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-const nameEls=[...document.querySelectorAll('.item-name')];
-const seg=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
-const splitGraphemes=s=>seg?[...seg.segment(s)].map(x=>x.segment):Array.from(s);
-const fullNames=new Map(nameEls.map(el=>[el,{text:el.textContent,g:null}]));
-const measureCtx=document.createElement('canvas').getContext('2d');
-let fitRaf=0;
-function fitNames(){
-  fitRaf=0;
-  const sample=nameEls.find(el=>el.clientWidth>0);
-  if(!sample||!measureCtx)return;
-  const st=getComputedStyle(sample);
-  measureCtx.font=`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
-  const measure=s=>measureCtx.measureText(s).width;
-  for(const el of nameEls){
-    const w=el.clientWidth;
-    if(w<=0)continue;
-    const entry=fullNames.get(el);
-    const full=entry.text;
-    const budget=w-4;
-    if(measure(full)<=budget){
-      if(el.dataset.truncated){
-        el.textContent=full;
-        delete el.dataset.truncated;
-      }
-      continue;
-    }
-    if(!entry.g)entry.g=splitGraphemes(full);
-    const g=entry.g,n=g.length;
-    const build=k=>{
-      if(k<=0)return '…';
-      let head=Math.floor(k*0.35),tail=k-head;
-      if(head<2){head=0;tail=k;}
-      return (head?g.slice(0,head).join(''):'')+'…'+g.slice(n-tail).join('');
-    };
-    let lo=0,hi=n-1;
-    while(lo<hi){
-      const mid=(lo+hi+1)>>1;
-      if(measure(build(mid))<=budget)lo=mid;
-      else hi=mid-1;
-    }
-    let out=build(lo);
-    el.dataset.truncated='1';
-    el.innerHTML='';
-    const sr=document.createElement('span');
-    sr.className='sr-only';
-    sr.textContent=full;
-    const vis=document.createElement('span');
-    vis.setAttribute('aria-hidden','true');
-    vis.textContent=out;
-    el.append(sr,vis);
-    while(lo>0&&el.scrollWidth>el.clientWidth){
-      lo--;
-      vis.textContent=build(lo);
-    }
-  }
-}
-function scheduleFit(){if(!fitRaf)fitRaf=requestAnimationFrame(fitNames);}
 let mode='all',activeIdx=null,visible=[],lockUntil=0,raf=0;
 if(omittedUnchanged>0&&allCount)allCount.textContent=items.length;
 function setActive(idx,scrollSidebar){
@@ -282,7 +231,7 @@ function filter(){
   const term=q.value.trim().toLowerCase();
   visible=[];
   for(const it of items){
-    const match=(mode==='all'||it.dataset.status===mode)&&(!term||it.dataset.search.toLowerCase().includes(term)||it.textContent.toLowerCase().includes(term));
+    const match=(mode==='all'||(mode==='omitted'?it.dataset.omitted==='1':it.dataset.status===mode))&&(!term||it.dataset.search.toLowerCase().includes(term)||it.textContent.toLowerCase().includes(term));
     it.hidden=!match;
     if(match)visible.push(it);
   }
@@ -294,7 +243,6 @@ function filter(){
   }else{
     listEmpty.hidden=true;
   }
-  scheduleFit();
 }
 function language(lang){
   document.documentElement.lang=lang;
@@ -329,10 +277,7 @@ for(const it of items)it.onclick=e=>{
 mobToggle.onclick=()=>{
   const open=sidebar.classList.toggle('open');
   mobToggle.setAttribute('aria-expanded',open?'true':'false');
-  if(open)scheduleFit();
 };
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(scheduleFit).observe(sidebar);
-window.addEventListener('resize',scheduleFit);
 window.addEventListener('scroll',()=>{
   if(raf||Date.now()<lockUntil||!articles.length)return;
   raf=requestAnimationFrame(()=>{
@@ -379,7 +324,6 @@ for(const im of images){
     const large=modal.querySelector('img');
     large.src=im.src;
     large.alt=im.alt;
-    large.width=Math.max(im.naturalWidth,im.clientWidth*2);
     modal.showModal();
     modal.scrollTo(0,0);
   };
@@ -388,5 +332,4 @@ for(const im of images){
 modal.onclick=()=>modal.close();
 language({{if auto}}/^ja(-|$)/i.test(navigator.language)?'ja':'en'{{else}}document.documentElement.lang{{end}});
 document.body.classList.add('interactive');
-scheduleFit();
 </script></body></html>

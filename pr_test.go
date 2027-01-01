@@ -135,3 +135,159 @@ func TestPRSkipOversized(t *testing.T) {
 		t.Fatal("oversized preview blocked later image")
 	}
 }
+
+func TestPRSummaryAndFilter(t *testing.T) {
+	setup(t)
+	// Mixed: changed (3 images), new (1 image), deleted (1 image), unchanged (excluded), error without pictures (not eligible).
+	fixture(t, "a/c.png", 2, 3, 1)
+	fixture(t, "b/c.png", 2, 3, 2)
+	fixture(t, "a/d.png", 2, 3, 3)
+	fixture(t, "b/n.png", 2, 3, 4)
+	fixture(t, "a/s.png", 2, 3, 5)
+	fixture(t, "b/s.png", 2, 3, 5)
+	check(t, write("b/bad.png", []byte("not a png")))
+
+	// None omitted (5/5 images shown, 0 omitted) in EN.
+	if err := run([]string{"compare", "--out", "en-all", "--lang", "en", "a", "b"}); err == nil || !strings.Contains(err.Error(), "incomplete") {
+		t.Fatalf("expected incomplete error for bad.png, got %v", err)
+	}
+	prEN := prFile(t, "en-all/pr.html")
+	idxEN := prFile(t, "en-all/index.html")
+	if !strings.Contains(prEN, `<strong>5/5</strong><span data-i="prShown"> images shown, </span><strong>0</strong><span data-i="prOmitted"> omitted</span>`) {
+		t.Fatalf("missing EN none-omitted summary")
+	}
+	if !strings.Contains(prEN, `data-mode="omitted"`) || !strings.Contains(prEN, `<span data-i="omittedFilter">Omitted</span> <em>0</em>`) {
+		t.Fatalf("missing EN omitted filter")
+	}
+	_, idxBody, _ := strings.Cut(idxEN, "<body>")
+	idxBody, _, _ = strings.Cut(idxBody, "<script>")
+	if strings.Contains(idxBody, `pr-summary`) || strings.Contains(idxBody, `data-mode="omitted"`) || strings.Contains(idxBody, `data-omitted=`) {
+		t.Fatalf("full index.html should not contain compact-only summary or filter")
+	}
+	// Error card without pictures must not be marked omitted.
+	if strings.Contains(prEN, `data-status="error" data-omitted="1"`) {
+		t.Fatalf("error without pictures marked omitted")
+	}
+
+	// Partial omitted (--pr-max-images 2 -> skips 3-image changed card, includes new+deleted = 2/5 shown, 3 omitted, 1 omitted card) in JA.
+	if err := run([]string{"compare", "--out", "ja-part", "--lang", "ja", "--pr-max-images", "2", "a", "b"}); err == nil || !strings.Contains(err.Error(), "incomplete") {
+		t.Fatalf("expected incomplete error for bad.png, got %v", err)
+	}
+	prJA := prFile(t, "ja-part/pr.html")
+	sJA := results(t, "ja-part").PR
+	if sJA.EligibleImages != 5 || sJA.IncludedImages != 2 || sJA.OmittedImages != 3 || sJA.OmittedCards != 1 || sJA.BodyBytes != len(prJA) {
+		t.Fatalf("unexpected JA partial stats %+v", sJA)
+	}
+	if !strings.Contains(prJA, `<strong>2/5</strong><span data-i="prShown">枚表示、</span><strong>3</strong><span data-i="prOmitted">枚省略</span>`) {
+		t.Fatalf("missing JA partial summary")
+	}
+	if !strings.Contains(prJA, `<span data-i="omittedFilter">省略画像</span> <em>1</em>`) {
+		t.Fatalf("missing JA omitted filter count")
+	}
+	_, prJABody, _ := strings.Cut(prJA, "<body>")
+	prJABody, _, _ = strings.Cut(prJABody, "<script>")
+	if strings.Count(prJABody, `data-omitted="1"`) != 1 {
+		t.Fatalf("expected 1 omitted sidebar row, got %d", strings.Count(prJABody, `data-omitted="1"`))
+	}
+
+	// All omitted (3-image changed card only, --pr-max-images 1 -> 0/3 shown, 3 omitted).
+	rAllOmitted := report{Cards: []card{
+		{ID: "only.png", Status: "changed", Pictures: []picture{
+			{Label: "Before", Small: data("png", []byte{1})},
+			{Label: "After", Small: data("png", []byte{2})},
+			{Label: "Diff", Small: data("png", []byte{3})},
+		}},
+	}}
+	check(t, os.MkdirAll("all-omitted", 0755))
+	check(t, rAllOmitted.savePR("all-omitted", "ja", "", &prOptions{MaxBytes: defaultPRBytes, MaxImages: 1}))
+	prAllOm := prFile(t, "all-omitted/pr.html")
+	if !strings.Contains(prAllOm, `<strong>0/3</strong><span data-i="prShown">枚表示、</span><strong>3</strong><span data-i="prOmitted">枚省略</span>`) {
+		t.Fatalf("missing all-omitted summary")
+	}
+
+	// No eligible images (only unchanged + error without pictures).
+	rNoElig := report{
+		Counts: counts{Unchanged: 1, Error: 1},
+		Cards: []card{
+			{ID: "same.png", Status: "unchanged"},
+			{ID: "err.png", Status: "error", Error: "failed"},
+		},
+	}
+	check(t, os.MkdirAll("no-elig", 0755))
+	check(t, rNoElig.savePR("no-elig", "en", "", &prOptions{MaxBytes: defaultPRBytes}))
+	prNoElig := prFile(t, "no-elig/pr.html")
+	_, prNoEligBody, _ := strings.Cut(prNoElig, "<body>")
+	prNoEligBody, _, _ = strings.Cut(prNoEligBody, "<script>")
+	if !strings.Contains(prNoEligBody, `<span data-i="prNoImages">No eligible images</span>`) || strings.Contains(prNoEligBody, `data-omitted="1"`) {
+		t.Fatalf("unexpected no-eligible summary")
+	}
+}
+
+func TestSidebarShortName(t *testing.T) {
+	setup(t)
+	r := report{
+		Counts: counts{New: 4},
+		Cards: []card{
+			{ID: "plain.png", Status: "new"},
+			{ID: "dir/a/dup.png", Status: "new"},
+			{ID: "dir/b/dup.png", Status: "new"},
+			{ID: "画面/サブ/ホーム.png", Status: "new"},
+		},
+	}
+	check(t, os.MkdirAll("names", 0755))
+	check(t, r.saveLanguage("names", "ja", ""))
+	for _, f := range []string{"names/index.html", "names/pr.html"} {
+		body := prFile(t, f)
+		// Plain name renders directly without sr-only wrapper.
+		if !strings.Contains(body, `<span class="item-name">plain.png</span>`) {
+			t.Fatalf("%s: plain name mismatch", f)
+		}
+		// Slash-separated duplicate names show filename visually and full path in sr-only, title, data-search, and h2.
+		for _, full := range []string{"dir/a/dup.png", "dir/b/dup.png"} {
+			if !strings.Contains(body, `<span class="item-name"><span class="sr-only">`+full+`</span><span aria-hidden="true">dup.png</span></span>`) {
+				t.Fatalf("%s: missing short name for %s", f, full)
+			}
+			if !strings.Contains(body, `title="`+full+`"`) || !strings.Contains(body, `<h2>`+full+`</h2>`) {
+				t.Fatalf("%s: missing full path metadata for %s", f, full)
+			}
+		}
+		// Unicode path.
+		if !strings.Contains(body, `<span class="item-name"><span class="sr-only">画面/サブ/ホーム.png</span><span aria-hidden="true">ホーム.png</span></span>`) {
+			t.Fatalf("%s: missing unicode short name", f)
+		}
+	}
+}
+
+func TestNoImageUpscaleMarkup(t *testing.T) {
+	setup(t)
+	// Synthetic 1080x189 wide image (triggers PR thumbnail downscale) and small 40x20 PNG.
+	rng := rand.New(rand.NewSource(1080))
+	wide := image.NewNRGBA(image.Rect(0, 0, 1080, 189))
+	_, err := rng.Read(wide.Pix)
+	check(t, err)
+	for j := 3; j < len(wide.Pix); j += 4 {
+		wide.Pix[j] = 255
+	}
+	var wb bytes.Buffer
+	check(t, png.Encode(&wb, wide))
+	check(t, write("b/wide.png", wb.Bytes()))
+	fixture(t, "b/small.png", 40, 20, 7)
+	check(t, write("a/manifest.json", []byte(`{"Scope":"directory","Complete":true,"Items":[]}`)))
+
+	check(t, run([]string{"compare", "--out", "out", "a", "b"}))
+	for _, f := range []string{"out/index.html", "out/pr.html"} {
+		body := prFile(t, f)
+		if !strings.Contains(body, "img{display:block;width:auto;max-width:100%;height:auto;margin:auto;") {
+			t.Fatalf("%s: missing intrinsic-width img CSS", f)
+		}
+		if !strings.Contains(body, "dialog img{width:auto;height:auto;max-width:none;cursor:zoom-out}") {
+			t.Fatalf("%s: missing natural-resolution dialog img CSS", f)
+		}
+		if strings.Contains(body, "clientWidth*2") {
+			t.Fatalf("%s: should not upscale dialog zoom with clientWidth*2", f)
+		}
+		if !strings.Contains(body, "1080 × 189 px") || !strings.Contains(body, "40 × 20 px") {
+			t.Fatalf("%s: missing original-dimension captions", f)
+		}
+	}
+}

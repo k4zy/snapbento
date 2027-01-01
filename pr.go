@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"regexp"
 	"slices"
+	"strconv"
 )
 
 // GitHub's current REST endpoint accepted exactly 1 MiB and rejected
@@ -54,11 +55,6 @@ type prStats struct {
 func (o *prOptions) selectImages(t *template.Template, r report, included []bool, buf *bytes.Buffer) (prStats, error) {
 	s := prStats{MaxBytes: o.MaxBytes, MaxImages: o.MaxImages, OmittedUnchanged: r.Counts.Unchanged}
 	r.Compact = true
-	buf.Reset()
-	if err := t.Execute(buf, r); err != nil {
-		return s, err
-	}
-	size := buf.Len()
 	type candidate struct{ index, priority, rank int }
 	var order []candidate
 	ranks := map[string]int{"changed": 0, "new": 1, "deleted": 2, "error": 3}
@@ -77,6 +73,14 @@ func (o *prOptions) selectImages(t *template.Template, r report, included []bool
 		}
 		order = append(order, candidate{i, p, ranks[c.Status]})
 	}
+	s.OmittedCards = s.EligibleCards
+	s.OmittedImages = s.EligibleImages
+	r.PR = &s
+	buf.Reset()
+	if err := t.Execute(buf, r); err != nil {
+		return s, err
+	}
+	size := buf.Len()
 	// Comparison already orders ties by ID. Selection never moves anchors.
 	slices.SortStableFunc(order, func(a, b candidate) int {
 		if a.priority != b.priority {
@@ -87,6 +91,18 @@ func (o *prOptions) selectImages(t *template.Template, r report, included []bool
 	// Measure the same escaped fragments as the page. Only two page passes
 	// are needed, independent of the number of candidates.
 	var fragment bytes.Buffer
+	summaryLen := func(st prStats) (int, error) {
+		fragment.Reset()
+		if err := t.ExecuteTemplate(&fragment, "prSummary", &st); err != nil {
+			return 0, err
+		}
+		return fragment.Len(), nil
+	}
+	curSummaryLen, err := summaryLen(s)
+	if err != nil {
+		return s, err
+	}
+	curOmittedCountLen := len(strconv.Itoa(s.OmittedCards))
 	for _, v := range order {
 		c := r.Cards[v.index]
 		n := len(c.Pictures)
@@ -102,20 +118,31 @@ func (o *prOptions) selectImages(t *template.Template, r report, included []bool
 		if err := t.ExecuteTemplate(&fragment, "images", c); err != nil {
 			return s, err
 		}
-		next := size - without + fragment.Len()
+		with := fragment.Len()
+		nextStats := s
+		nextStats.IncludedCards++
+		nextStats.IncludedImages += n
+		nextStats.OmittedCards = nextStats.EligibleCards - nextStats.IncludedCards
+		nextStats.OmittedImages = nextStats.EligibleImages - nextStats.IncludedImages
+		nextSummaryLen, err := summaryLen(nextStats)
+		if err != nil {
+			return s, err
+		}
+		nextOmittedCountLen := len(strconv.Itoa(nextStats.OmittedCards))
+		next := size - without + with - curSummaryLen + nextSummaryLen - curOmittedCountLen + nextOmittedCountLen
 		if next > o.MaxBytes {
 			continue
 		}
 		included[v.index] = true
 		size = next
-		s.IncludedCards++
-		s.IncludedImages += n
+		s = nextStats
+		curSummaryLen = nextSummaryLen
+		curOmittedCountLen = nextOmittedCountLen
 	}
-	s.OmittedCards = s.EligibleCards - s.IncludedCards
-	s.OmittedImages = s.EligibleImages - s.IncludedImages
 	if size > o.MaxBytes {
 		return s, nil
 	}
+	r.PR = &s
 	buf.Reset()
 	if err := t.Execute(buf, r); err != nil {
 		return s, err
