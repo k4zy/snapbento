@@ -49,9 +49,11 @@ func readPublishHTML(path string) (string, error) {
 }
 
 type publisher struct {
-	client http.Client
-	token  string
-	path   string
+	client       http.Client
+	token        string
+	path         string
+	requiredRepo string
+	repoID       int64
 }
 
 type artifactContent struct {
@@ -71,11 +73,12 @@ func publish(args []string, transport http.RoundTripper, out io.Writer) error {
 	fs.SetOutput(io.Discard)
 	repo := fs.String("repo", os.Getenv("GITHUB_REPOSITORY"), "")
 	pr := fs.String("pr", "", "")
+	sameRepo := fs.Bool("same-repo-only", false, "")
 	head := fs.String("head", "", "")
 	path := fs.String("html", "", "")
 	name := fs.String("name", "snapbento", "")
 	if err := fs.Parse(args); errors.Is(err, flag.ErrHelp) {
-		_, err = fmt.Fprintln(out, "usage: bnt publish [--repo OWNER/REPO] --pr N --head FULL_SHA --html FILE.html [--name NAME]\nDefaults: GITHUB_REPOSITORY and snapbento. Set GH_TOKEN or GITHUB_TOKEN with Pull requests write permission.")
+		_, err = fmt.Fprintln(out, "usage: bnt publish [--repo OWNER/REPO] --pr N --head FULL_SHA --html FILE.html [--name NAME] [--same-repo-only]\n--same-repo-only requires the PR head and base to match the target repository before and after upload.\nDefaults: GITHUB_REPOSITORY and snapbento. Set GH_TOKEN or GITHUB_TOKEN with Pull requests write permission.")
 		return err
 	} else if err != nil || fs.NArg() != 0 {
 		return errors.New("invalid arguments, see bnt publish --help")
@@ -108,6 +111,9 @@ func publish(args []string, transport http.RoundTripper, out io.Writer) error {
 	p := publisher{
 		client: http.Client{Transport: transport, Timeout: 45 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		token:  token, path: fmt.Sprintf("https://api.github.com/repos/%s/pulls/%d", *repo, n),
+	}
+	if *sameRepo {
+		p.requiredRepo = *repo
 	}
 	want := artifactContent{"embedded_html", body, strings.ToLower(*head)}
 	if err = p.checkHead(want.Commit); err != nil {
@@ -146,7 +152,11 @@ func publish(args []string, transport http.RoundTripper, out io.Writer) error {
 func (p *publisher) checkHead(sha string) error {
 	var pr struct {
 		State string
-		Head  struct{ SHA string }
+		Head  struct {
+			SHA  string
+			Repo json.RawMessage
+		}
+		Base json.RawMessage
 	}
 	if err := p.request("", nil, &pr); err != nil {
 		return err
@@ -156,6 +166,23 @@ func (p *publisher) checkHead(sha string) error {
 	}
 	if !strings.EqualFold(pr.Head.SHA, sha) {
 		return errors.New("PR head mismatch")
+	}
+	if p.requiredRepo != "" {
+		type repository struct {
+			ID       int64
+			FullName string `json:"full_name"`
+		}
+		var head repository
+		var base struct{ Repo repository }
+		matches := func(r repository) bool {
+			return r.ID > 0 && repoPattern.MatchString(r.FullName) && strings.EqualFold(r.FullName, p.requiredRepo)
+		}
+		if json.Unmarshal(pr.Head.Repo, &head) != nil || json.Unmarshal(pr.Base, &base) != nil ||
+			!matches(head) || !matches(base.Repo) || head.ID != base.Repo.ID ||
+			(p.repoID != 0 && head.ID != p.repoID) {
+			return errors.New("--same-repo-only: cannot verify PR head and base against target repository")
+		}
+		p.repoID = head.ID
 	}
 	return nil
 }

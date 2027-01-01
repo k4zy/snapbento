@@ -183,6 +183,19 @@ bnt publish --repo "$GITHUB_REPOSITORY" --pr "$PR" --head "$HEAD_SHA" \
   --html review/pr.html --name snapbento
 ```
 
+For same-repository PRs only, append `--same-repo-only` once your pinned
+publisher lists it in `bnt publish --help`. Leave it off with v0.1.4.
+Keep the workflow’s fork guard and the separate trusted publisher.
+
+The flag reuses both PR responses. Before upload and after read-back,
+`head.repo` and `base.repo` must have the same positive ID and both
+`full_name` values must match the target (case-insensitive). Missing data,
+a rename to a different name or an ID change fails the check. No extra
+token or API call is needed. Without the flag, fork PRs remain eligible.
+
+このオプションはアップロード前と読み戻し後にリポジトリを確認します。
+確認できない場合はエラーになります。公開後のエラーでは成果物が残ることがあります。
+
 Both `--repo` and `--name` above show their defaults. Names start with an
 ASCII letter or digit, allow letters, digits, dots, underscores and hyphens,
 and must fit in 231 characters. All-digit names identify artifact numbers

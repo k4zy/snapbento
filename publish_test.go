@@ -55,6 +55,20 @@ func TestPublish(t *testing.T) {
 		calls    int
 		failure  string
 	}{
+		{"same", 4, ""},
+		{"default fork", 4, ""},
+		{"changed repo", 4, "after upload"},
+		{"late fork", 4, "after upload"},
+		{"fork", 1, "before upload: --same-repo-only"},
+		{"null head", 1, "before upload: --same-repo-only"},
+		{"null base", 1, "before upload: --same-repo-only"},
+		{"missing", 1, "before upload: --same-repo-only"},
+		{"different ID", 1, "before upload: --same-repo-only"},
+		{"wrong head", 1, "before upload: --same-repo-only"},
+		{"wrong base", 1, "before upload: --same-repo-only"},
+		{"renamed", 1, "before upload: --same-repo-only"},
+		{"zero ID", 1, "before upload: --same-repo-only"},
+		{"bad ID", 1, "before upload: --same-repo-only"},
 		{"created", 4, ""},
 		{"updated", 4, ""},
 		{"closed", 1, "not open"},
@@ -75,6 +89,37 @@ func TestPublish(t *testing.T) {
 			const path = "/repos/owner/repo/pulls/12"
 			name, token := "snapbento", "secret-token"
 			flags := args
+			const targetRepo = `{"id":42,"full_name":"Owner/Repo"}`
+			const fork = `{"id":43,"full_name":"other/repo"}`
+			head, base := targetRepo, targetRepo
+			switch tc.scenario {
+			case "fork", "default fork":
+				head = fork
+			case "null head":
+				head = "null"
+			case "null base":
+				base = "null"
+			case "different ID":
+				head = `{"id":43,"full_name":"owner/repo"}`
+			case "wrong head":
+				head = `{"id":42,"full_name":"other/repo"}`
+			case "wrong base":
+				base = `{"id":42,"full_name":"other/repo"}`
+			case "renamed":
+				head = `{"id":42,"full_name":"owner/new"}`
+				base = head
+			case "zero ID":
+				head = `{"id":0,"full_name":"owner/repo"}`
+				base = head
+			case "bad ID":
+				head = `{"id":"42","full_name":"owner/repo"}`
+			case "same", "changed repo", "late fork":
+			default:
+				head, base = "", ""
+			}
+			if (head != "" && tc.scenario != "default fork") || tc.scenario == "missing" {
+				flags = append(args, "--same-repo-only")
+			}
 			if tc.scenario == "updated" {
 				name, token = "custom-name", "preferred-secret"
 				t.Setenv("GH_TOKEN", token)
@@ -98,6 +143,20 @@ func TestPublish(t *testing.T) {
 					}
 					if tc.scenario == "large" {
 						fmt.Fprint(w, strings.Repeat(" ", 1<<20), `{"state":"open"}`)
+						return
+					}
+					if head != "" {
+						h, b := head, base
+						if r.Header.Get("X-Test-Step") == "4" {
+							switch tc.scenario {
+							case "changed repo":
+								h = `{"id":99,"full_name":"owner/repo"}`
+								b = h
+							case "late fork":
+								h = fork
+							}
+						}
+						fmt.Fprintf(w, `{"state":%q,"head":{"sha":%q,"repo":%s},"base":{"repo":%s}}`, state, sha, h, b)
 						return
 					}
 					fmt.Fprintf(w, `{"state":%q,"head":{"sha":%q}}`, state, sha)
