@@ -133,6 +133,34 @@ func git(n int, args ...string) ([]byte, error) {
 }
 
 func gitTree(ref, dir string, merge bool) (tree, error) {
+	return readGitTree(ref, dir, merge, false)
+}
+
+var errBaselineMissing = errors.New("baseline directory absent from git tree")
+
+// Walk one literal component at a time. A missing child is meaningful only
+// after Git successfully lists its parent and every ancestor is a tree.
+func baselineTree(commit, dir string) (string, error) {
+	oid := commit
+	for _, name := range strings.Split(dir, "/") {
+		b, err := git(maxJSON, "--literal-pathspecs", "ls-tree", "--full-tree", "-z", oid, "--", name)
+		if err != nil {
+			return "", err
+		}
+		if len(b) == 0 {
+			return "", errBaselineMissing
+		}
+		meta, path, _ := strings.Cut(string(b), "\t")
+		fields := strings.Fields(meta)
+		if path != name+"\x00" || len(fields) != 3 || fields[0] != "040000" || fields[1] != "tree" {
+			return "", fmt.Errorf("expected git directory at %q", name)
+		}
+		oid = fields[2]
+	}
+	return oid, nil
+}
+
+func readGitTree(ref, dir string, merge, allowMissing bool) (tree, error) {
 	if !valid(dir) || !regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9._/-]*$`).MatchString(ref) || strings.Contains(ref, "..") {
 		return nil, errors.New("expected a git ref and repository-relative directory")
 	}
@@ -146,7 +174,15 @@ func gitTree(ref, dir string, merge bool) (tree, error) {
 			return nil, e
 		}
 	}
-	b, e = git(maxJSON, "ls-tree", "--full-tree", "-rz", strings.TrimSpace(string(b))+":"+dir)
+	commit := strings.TrimSpace(string(b))
+	target := commit + ":" + dir
+	if allowMissing {
+		target, e = baselineTree(commit, dir)
+		if e != nil {
+			return nil, e
+		}
+	}
+	b, e = git(maxJSON, "ls-tree", "--full-tree", "-rz", target)
 	if e != nil {
 		return nil, e
 	}
@@ -251,9 +287,22 @@ func load(s source) (manifest, error) {
 	return m, nil
 }
 
+// Only the explicit Git initialization path can produce this marker.
+type missingBaseline struct{ tree }
+
 func openInput(dir, ref string, merge bool) (source, func(), error) {
+	return openBaseline(dir, ref, merge, false)
+}
+
+func openBaseline(dir, ref string, merge, allowMissing bool) (source, func(), error) {
+	if allowMissing && ref == "" {
+		return nil, nil, errors.New("--allow-missing-baseline requires -git")
+	}
 	if ref != "" {
-		t, e := gitTree(ref, dir, merge)
+		t, e := readGitTree(ref, dir, merge, allowMissing)
+		if errors.Is(e, errBaselineMissing) {
+			return missingBaseline{}, func() {}, nil
+		}
 		return t, func() {}, e
 	}
 	r, e := os.OpenRoot(filepath.Clean(dir))

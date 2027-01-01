@@ -8,7 +8,7 @@ Go 1.25+ and the standard library. Git is needed for ref baselines. No dedicated
 macOS / Linux (no GitHub account required for public releases):
 
 ```bash
-curl -fsSL https://github.com/k4zy/snapbento/releases/download/v0.1.3/install.sh | bash -s -- --version v0.1.3
+curl -fsSL https://github.com/k4zy/snapbento/releases/download/v0.1.4/install.sh | bash -s -- --version v0.1.4
 export PATH="$HOME/.local/bin:$PATH"
 bnt --version
 ```
@@ -53,6 +53,20 @@ ID and a repository-relative baseline directory. Git reads regular blobs without
 checking out files or invoking a shell. Branch storage works through refs.
 Cloud storage and Maestro capture are outside this MVP.
 
+For the first snapshot commit, check the path carefully and opt in explicitly.
+
+```sh
+./bnt compare -git origin/main -merge-base --allow-missing-baseline -out initial snapshots candidate
+```
+
+Only a directory absent at the resolved commit counts as an empty baseline.
+A typo can also name an absent directory. A complete, valid candidate supplies
+the scope and all its previews appear as New. Both reports show a notice and
+`results.json` includes `"BaselineMissing": true`. Omit `-merge-base` to check
+the named commit directly. The option requires `-git`. Without it, missing
+directories fail as usual. Ref or history errors, non-directory components,
+invalid snapshots and incomplete captures still fail.
+
 ## Reading the report
 
 Both HTML files work offline. By default a Japanese browser opens the report
@@ -61,7 +75,8 @@ without resetting the query or status filter. Use `compare -lang ja` or
 `-lang en` to set the initial language explicitly. Without JavaScript, the
 static comparison uses that language (English for `auto`). Add `-title-ja`
 alongside `-title` for a Japanese version of your heading. IDs, scope,
-raw diagnostics, CLI output and results.json stay unchanged.
+raw diagnostics, CLI output and comparison results stay unchanged. The
+PR render statistics reflect the size of the localized HTML.
 
 Search by name or ID. Swipe across tiles on narrow screens. Press Enter or
 Space on an image to enlarge it and Escape to return. Pink marks changes.
@@ -129,8 +144,34 @@ the top-left aligned union. No perceptual tolerance or color profile conversion.
 
 - index.html embeds full PNGs and diff masks. Equal pairs share one image.
 - pr.html omits equal images, keeps original metrics and can use smaller JPEGs
-  (320 × 700 bounding box, white matte). Above a conservative 512 KiB budget
-  it explicitly falls back to text. Oversized summaries fail after full output.
+  (320 × 700 bounding box, white matte). Every other card keeps its sidebar link
+  and metadata. A notice on each skipped card points to index.html.
+
+  ```sh
+  bnt compare --pr-max-images 12 --pr-max-bytes 524288 \
+    --pr-priority 'Checkout' --pr-priority 'Cart|Basket' before after
+  ```
+
+  Repeat `--pr-priority` with Go regular expressions matching any part of a
+  preview ID. The first matching pattern wins. Unmatched IDs come last.
+  Within each group the order is changed, new, deleted, then error, with
+  ties by ID. This affects image selection only. If a group of images
+  cannot fit, selection continues with the next card. A changed card
+  needs three slots for before, after and diff. The default image limit
+  is 0 (unlimited within the byte budget).
+
+  `--pr-max-bytes` caps the complete HTML file, including markup and
+  inline images. The default and maximum are 1048576 bytes (1 MiB).
+  In a live PR Artifact API test (2027-01-01), an exact 1048576-byte
+  ASCII HTML body was accepted and 1048577 bytes were rejected with HTTP 422.
+  Choose a smaller number for tighter bandwidth or platform constraints.
+
+  In results.json, `PR` records `MaxBytes`, `MaxImages`, `BodyBytes` and
+  eligible, included and omitted counts (e.g. `EligibleCards`,
+  `IncludedImages`, `OmittedImages`). Only non-unchanged cards with
+  pictures are eligible. `OmittedUnchanged` counts unchanged cards separately.
+  If metadata alone exceeds the limit, compare returns an error and leaves
+  index.html and results.json intact with `PR.BodyBytes` set to 0.
 - Each input supports 500 images, 2,000 files and 4 MiB JSON. PNG limits are
   16 MiB, 8192 px per side and 12 MP each. Both sides share 250 MP and 48 MiB
   of compressed input. Diff canvas limit is 16 MP, encoded image budget 96 MiB.
@@ -144,6 +185,21 @@ the top-left aligned union. No perceptual tolerance or color profile conversion.
   This example trusts same-repo contributors who can change the workflow
   and the uploaded HTML. For untrusted branches, require approval and a
   trusted publishing workflow. Never run PR code with publish credentials.
+
+### Publish a PR preview
+
+With a trusted build that includes `bnt publish`, set `GH_TOKEN` or
+`GITHUB_TOKEN` with **Pull requests: write** on the target repository.
+Use the full head SHA of the build that produced the report.
+
+```sh
+bnt publish --repo owner/name --pr 123 --head "$HEAD_SHA" --html review/pr.html
+```
+
+The command checks the open PR head, uploads the preview, verifies its
+contents and checks the head again before printing the artifact URL.
+Run `bnt publish --help` for defaults. See the [trusted publisher
+example](docs/ci.md#publish-with-bnt) before enabling writes in CI.
 
 ## License
 

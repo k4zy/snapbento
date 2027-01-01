@@ -10,7 +10,7 @@ project Gradle wrapper before starting. No emulator or Python required.
 
 ## Install and capture
 
-The examples use the public v0.1.3 assets on macOS or Linux without a token.
+The examples use the public v0.1.4 assets on macOS or Linux without a token.
 To build from source, use Go 1.25+ in the SnapBento checkout and put the
 build directory on PATH.
 For [v0.1.0](install.md), the reusable workflow also accepts an explicit
@@ -21,9 +21,9 @@ references to v0.1.0 and use `"$work/bin/snapbento"` for both commands.
 ```bash
 set -euo pipefail
 work=$(mktemp -d)
-curl -fsSL -o "$work/install.sh" https://github.com/k4zy/snapbento/releases/download/v0.1.3/install.sh
+curl -fsSL -o "$work/install.sh" https://github.com/k4zy/snapbento/releases/download/v0.1.4/install.sh
 # Review the installer from the trusted release first.
-bash "$work/install.sh" --version v0.1.3 --bin-dir "$HOME/.local/bin"
+bash "$work/install.sh" --version v0.1.4 --bin-dir "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
 bnt --version
 ```
@@ -89,7 +89,11 @@ git diff --cached --stat
 ```
 
 The PR still compares to the common ancestor even when it updates snapshots.
-For a missing baseline, seed the base first and bring it into the branch.
+For a missing baseline, either seed the base first and bring it into the
+branch or explicitly pass `--allow-missing-baseline` with `-git`.
+Only a successfully resolved Git tree with an absent baseline directory is
+treated as empty: invalid refs, missing objects and unsafe paths still fail.
+The full and compact reports and results.json identify initial captures.
 Avoid shallow history and synthetic merge checkouts.
 
 ## GitHub Actions
@@ -102,11 +106,17 @@ Avoid shallow history and synthetic merge checkouts.
    with Bash, curl, Git, tar and sha256sum or shasum. Do not attach a
    self-hosted runner to a public repository; for public consumers adapt
    the workflow to a GitHub-hosted runner and provision Android CLI/Packs.
-   GitHub CLI is only needed for legacy/private installation and the PR
-   artifact publisher.
+   GitHub CLI is only needed for legacy/private installation. The v0.1.4
+   publisher uses bnt and an explicit token, without gh or jq.
    Use a current runner supporting checkout v7. The workflow installs
    before checkout, fetches full history at the event head SHA, disables
    persisted credentials and compares against the event base SHA.
+   Optional workflow inputs: `allow_missing_baseline: true` (initial only),
+   `pr_max_bytes: 1048576`, `pr_max_images: 0` (unlimited by image count,
+   subject to bytes), and `pr_priority` (one preview ID regexp).
+   Only intact preview image groups that fit are embedded; results.json
+   reports eligible/included/omitted counts. Use index.html for all originals.
+   The current API limit was verified at exactly 1 MiB; larger bodies are rejected.
 3. Download **snapbento-review** from the run for index.html, pr.html
    and results.json (seven days). A separate hosted job with Actions read
    and Pull requests write downloads that artifact, reads pr.html as data
@@ -140,7 +150,7 @@ uploads that directory to build artifacts with the public page disabled.
 Use a dedicated deploy directory or check its other contents first.
 
 Optionally run the following in a **separate trusted publisher** on a
-clean machine with gh and jq. Download only snapbento-pr.html from the
+clean machine with a trusted v0.1.4 bnt install. Download only snapbento-pr.html from the
 successful build as data. Supply REPO (owner/name), PR number and HEAD_SHA
 from verified build and PR metadata, and GH_TOKEN with Pull requests write
 only on that consumer repository. Verify the build belongs to this PR head
@@ -148,12 +158,40 @@ before handing it to the publisher. Never source build output.
 
 ```bash
 set -euo pipefail
-jq -n --rawfile body snapbento-pr.html --arg sha "$HEAD_SHA" \
-  '{type:"embedded_html",body:$body,commit_oid:$sha}' |
-  gh api -X PUT "repos/$REPO/pulls/$PR/artifacts/snapbento" --input - --jq .number
+bnt publish --repo "$REPO" --pr "$PR" --head "$HEAD_SHA" --html snapbento-pr.html
 ```
 
 The Android shell commands were exercised locally on macOS. Hosted Bitrise,
-the consumer runner and live public release downloads still need a trial
+the consumer runner still needs a live trial
 with a published version. The repository's own PR smoke test uses synthetic
 images on GitHub Actions.
+
+## Publish with bnt
+
+Use the trusted v0.1.4 release and pin and verify its binary in
+a separate publishing job. Keep the build job read-only. Verify the build's
+repository, PR number and full 40-digit head SHA from trusted metadata.
+Download only the matching preview as data into a clean directory. Never
+run a PR-controlled binary, workflow or script with the write token.
+
+Give just the publish step an explicit `GH_TOKEN` (preferred) or
+`GITHUB_TOKEN` environment variable with **Pull requests: write** on
+the target repository. No gh, jq or saved login is needed.
+
+```sh
+bnt publish --repo "$GITHUB_REPOSITORY" --pr "$PR" --head "$HEAD_SHA" \
+  --html review/pr.html --name snapbento
+```
+
+Both `--repo` and `--name` above show their defaults. Names start with an
+ASCII letter or digit, allow letters, digits, dots, underscores and hyphens,
+and must fit in 231 characters. All-digit names identify artifact numbers
+and are rejected. Use a regular UTF-8 .html file up to 1 MiB (1048576 bytes). Review
+what it contains before sharing. The CLI sends the file unchanged as
+embedded HTML without executing it. Keep the full offline report separately.
+
+The CLI checks the open PR head before writing, pins the artifact to that
+commit, then reads it back by number and checks its name, type, HTML and
+commit before checking the open PR head again. A failure after upload can
+leave an artifact associated with the original commit. Inspect the PR and
+build provenance before retrying. Regenerate the preview if the head moved.

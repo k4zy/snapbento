@@ -4,7 +4,7 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"html/template"
 	"maps"
 	"path/filepath"
@@ -18,13 +18,11 @@ func (r report) save(dir string) error {
 }
 
 func (r report) saveLanguage(dir, language, titleJA string) error {
-	b, e := json.MarshalIndent(r, "", "  ")
-	if e != nil {
-		return e
-	}
-	if e = write(filepath.Join(dir, "results.json"), b); e != nil {
-		return e
-	}
+	return r.savePR(dir, language, titleJA, &prOptions{MaxBytes: defaultPRBytes})
+}
+
+func (r report) savePR(dir, language, titleJA string, opts *prOptions) error {
+	included := make([]bool, len(r.Cards))
 	locale := "en"
 	if language == "ja" {
 		locale = "ja"
@@ -42,32 +40,36 @@ func (r report) saveLanguage(dir, language, titleJA string) error {
 		return pair[0]
 	}
 	t, e := template.New("report").Funcs(template.FuncMap{
-		"tr": tr, "locale": func() string { return locale }, "auto": func() bool { return language == "auto" },
+		"included": func(i int) bool { return included[i] },
+		"tr":       tr, "locale": func() string { return locale }, "auto": func() bool { return language == "auto" },
 		"labels": func() map[string][2]string { return texts },
 		"custom": func() bool { return titleJA != "" },
 	}).Parse(page)
 	if e != nil {
 		return e
 	}
-	for _, name := range []string{"index.html", "pr.html"} {
-		r.Compact = name == "pr.html"
-		var buf bytes.Buffer
-		if e = t.Execute(&buf, r); e != nil {
-			return e
-		}
-		if r.Compact && buf.Len() > 512<<10 {
-			r.Summary = true
-			buf.Reset()
-			if e = t.Execute(&buf, r); e != nil {
-				return e
-			}
-			if buf.Len() > 512<<10 {
-				return errors.New("summary exceeds 512 KiB, use full report")
-			}
-		}
-		if e = write(filepath.Join(dir, name), buf.Bytes()); e != nil {
-			return e
-		}
+	var buf bytes.Buffer
+	if e = t.Execute(&buf, r); e != nil {
+		return e
 	}
-	return nil
+	if e = write(filepath.Join(dir, "index.html"), buf.Bytes()); e != nil {
+		return e
+	}
+
+	stats, err := opts.selectImages(t, r, included, &buf)
+	if err != nil {
+		return err
+	}
+	r.PR = &stats
+	b, e := json.MarshalIndent(r, "", "  ")
+	if e != nil {
+		return e
+	}
+	if e = write(filepath.Join(dir, "results.json"), b); e != nil {
+		return e
+	}
+	if stats.BodyBytes == 0 {
+		return fmt.Errorf("PR metadata needs %d bytes, exceeds --pr-max-bytes %d; see index.html and results.json", buf.Len(), opts.MaxBytes)
+	}
+	return write(filepath.Join(dir, "pr.html"), buf.Bytes())
 }

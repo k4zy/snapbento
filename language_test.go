@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -14,15 +15,20 @@ func TestLanguages(t *testing.T) {
 	if run([]string{"compare", "-lang", "xx", "a", "b"}) == nil {
 		t.Fatal("invalid language accepted")
 	}
-	var original []byte
+	var original *report
 	for _, lang := range []string{"auto", "ja", "en"} {
 		check(t, run([]string{"compare", "-out", lang, "-lang", lang, "-title", "Cards", "-title-ja", "カード</script><script>alert(1)</script>", "a", "b"}))
-		data, e := os.ReadFile(lang + "/results.json")
+		data := results(t, lang)
+		info, e := os.Stat(lang + "/pr.html")
 		check(t, e)
-		if original == nil {
-			original = data
+		if data.PR == nil || int(info.Size()) != data.PR.BodyBytes {
+			t.Fatal("wrong localized size")
 		}
-		if !bytes.Equal(data, original) || results(t, lang).Cards[0].Changed != 5 {
+		data.PR.BodyBytes = 0
+		if original == nil {
+			original = &data
+		}
+		if !reflect.DeepEqual(data, *original) || data.Cards[0].Changed != 5 {
 			t.Fatal("language changed comparison")
 		}
 		for _, name := range []string{"index.html", "pr.html"} {
@@ -47,12 +53,12 @@ func TestLanguages(t *testing.T) {
 
 func TestJapaneseSummary(t *testing.T) {
 	setup(t)
-	r := report{Problems: []string{"<img onerror=alert(1)>"}, Cards: []card{{ID: "<script>", Status: "error", Error: "Before: image budget exceeded", Pictures: []picture{{Label: "After", Width: 30, Height: 20, Full: data("png", []byte{1}), Small: data("png", make([]byte, 400000))}}}}}
+	r := report{Problems: []string{"<img onerror=alert(1)>"}, Cards: []card{{ID: "<script>", Status: "error", Error: "Before: image budget exceeded", Pictures: []picture{{Label: "After", Width: 30, Height: 20, Full: data("png", []byte{1}), Small: data("png", make([]byte, 800000))}}}}}
 	check(t, r.saveLanguage("a", "ja", ""))
 	b, e := os.ReadFile("a/pr.html")
 	check(t, e)
 	html, _, _ := strings.Cut(string(b), "<script>")
-	if len(b) > 512<<10 || strings.Contains(html, "data:image") || strings.Contains(html, "<img onerror") || !strings.Contains(html, "結果のみ") || !strings.Contains(html, "画素数が上限") || !strings.Contains(html, "30 × 20 px") || !strings.Contains(html, "&lt;script&gt;") {
+	if len(b) > defaultPRBytes || strings.Contains(html, "data:image") || strings.Contains(html, "<img onerror") || !strings.Contains(html, "結果のみ") || !strings.Contains(html, "画素数が上限") || !strings.Contains(html, "30 × 20 px") || !strings.Contains(html, "&lt;script&gt;") {
 		t.Fatal("missing or unsafe Japanese summary")
 	}
 	full, e := os.ReadFile("a/index.html")

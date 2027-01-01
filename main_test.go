@@ -201,11 +201,44 @@ func TestIncompleteManifest(t *testing.T) {
 }
 func TestSummary(t *testing.T) {
 	setup(t)
-	r := report{Cards: []card{{ID: "large", Pictures: []picture{{Small: data("png", make([]byte, 400000))}}}}}
+	r := report{Cards: []card{{ID: "large", Pictures: []picture{{Small: data("png", make([]byte, 800000))}}}}}
 	check(t, r.save("a"))
 	b, e := os.ReadFile("a/pr.html")
 	check(t, e)
-	if len(b) > 512<<10 || !bytes.Contains(b, []byte("Summary only")) {
+	if len(b) > defaultPRBytes || !bytes.Contains(b, []byte("Summary only")) {
 		t.Fatal("missing fallback")
+	}
+}
+
+func TestSidebarEllipsisMarkup(t *testing.T) {
+	setup(t)
+	names := []string{
+		"short.png",
+		"app/src/main/java/com/example/very/deep/nested/feature/checkout/PaymentSummaryCard.png",
+		"画面/設定/アカウント/プロフィール編集/日本語プレビュー_ダークモード.png",
+	}
+	for _, n := range names {
+		for _, dir := range []string{"a", "b"} {
+			check(t, os.MkdirAll(filepath.Dir(dir+"/"+n), 0755))
+		}
+		fixture(t, "a/"+n, 2, 2, 1)
+		fixture(t, "b/"+n, 2, 2, 2)
+	}
+	check(t, run([]string{"compare", "--out", "out", "a", "b"}))
+	for _, f := range []string{"out/index.html", "out/pr.html"} {
+		b, err := os.ReadFile(f)
+		check(t, err)
+		s := string(b)
+		if !strings.Contains(s, "body:not(.interactive) .item-name{direction:rtl;text-align:left}") {
+			t.Fatalf("%s missing no-JS tail fallback CSS", f)
+		}
+		for _, n := range names {
+			if !strings.Contains(s, `title="`+n+`"`) {
+				t.Fatalf("%s missing title for %s", f, n)
+			}
+			if !strings.Contains(s, `data-search="`+n+` `) {
+				t.Fatalf("%s missing data-search for %s", f, n)
+			}
+		}
 	}
 }
