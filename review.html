@@ -20,12 +20,11 @@ h1,h2,p,figure{margin:0}
 h1,h2,.brand{font-feature-settings:"palt" 1}
 h1{font-size:clamp(18px,2.2vw,22px);font-weight:700;line-height:1.3;letter-spacing:-.02em}
 h2{font-size:18px;line-height:1.35;font-weight:650;letter-spacing:-.015em;margin:8px 0 4px;text-wrap:balance}
-header,.brand,.langs,.stats,.hint,button,label{display:flex;align-items:center;gap:8px}
+header,.brand,.langs,.stats,button,label{display:flex;align-items:center;gap:8px}
 header{justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-bottom:14px}
 .head-left{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;min-width:0}
 .brand{font-size:20px;font-weight:750;letter-spacing:-.04em;line-height:1.2}
-.scope{font-size:13.5px;color:var(--muted)}
-.scope strong{color:var(--ink);font-weight:650}
+.custom-title{font-size:16px;font-weight:650;line-height:1.35}
 .langs{background:var(--track);padding:4px;border-radius:14px;gap:2px}
 button,input{font:inherit;color:inherit;border:none;background:none}
 button,summary{cursor:pointer}
@@ -36,7 +35,7 @@ button[aria-pressed=true]{color:var(--blue);background:var(--surface);border-col
 .langs button{border-radius:10px;min-height:32px;padding:0 11px;font-size:13.5px}
 .langs button:hover:not([aria-pressed=true]){background:rgba(255,255,255,.55)}
 :focus-visible,label:focus-within{outline:3px solid var(--focus);outline-offset:2px}
-.hint,.stats,summary,figcaption,small,.omitted{font-size:13.5px;color:var(--muted)}
+.stats,summary,figcaption,small,.omitted{font-size:13.5px;color:var(--muted)}
 .warn{color:var(--danger);background:var(--danger-soft);border:1px solid var(--danger-line);padding:11px 14px;border-radius:12px;margin:0 0 14px;line-height:1.5;font-size:13.5px}
 .workspace{display:grid;grid-template-columns:clamp(272px,26vw,340px) minmax(0,1fr);gap:18px;align-items:start}
 .sidebar{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;box-shadow:var(--lift);overflow:hidden}
@@ -72,9 +71,6 @@ button[aria-pressed=true] em{color:var(--blue)}
 .omitted strong{color:var(--ink);font-variant-numeric:tabular-nums}
 .stage{min-width:0;display:flex;flex-direction:column;gap:14px}
 .mob-bar{display:none}
-.stage-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;padding:8px 14px;box-shadow:var(--lift-sm)}
-.hint{flex-wrap:wrap;gap:4px 12px;line-height:1.45}
-.dot:before{content:"";display:inline-block;width:8px;height:8px;background:var(--diff);border-radius:50%;margin-right:6px;vertical-align:middle}
 article,.empty{background:var(--surface);border:1px solid var(--line-soft);border-radius:22px;box-shadow:var(--lift);padding:var(--pad)}
 article{scroll-margin-top:16px}
 article:focus{outline:none}
@@ -104,7 +100,7 @@ dialog::backdrop{background:rgba(16,37,53,.72);backdrop-filter:blur(4px)}
 dialog img{max-width:none;cursor:zoom-out}
 dialog button{position:sticky;top:0;left:0;background:var(--surface);border:1px solid var(--line);box-shadow:var(--lift-sm);margin-bottom:10px}
 .mob-toggle{display:none}
-[hidden],.swipe,body:not(.interactive) :is(.langs,label,.zoom,.mob-bar,.mob-toggle){display:none}
+[hidden],body:not(.interactive) :is(.langs,label,.mob-bar,.mob-toggle){display:none}
 body:not(.interactive) .filters button{pointer-events:none;opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:960px){
@@ -123,23 +119,18 @@ body:not(.interactive) .filters button{pointer-events:none;opacity:1}
  .brand{font-size:18px;gap:6px}.brand svg{width:30px;height:30px}
  .langs button{font-size:13px;padding:0 10px;min-height:34px}
  article{border-radius:18px}h2{font-size:16px}
- .stage-bar{padding:8px 10px}
  .mob-toggle{padding:0 10px;font-size:13px}
  section{overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:4px}
  figure{flex:0 0 92%;scroll-snap-align:start}figure:only-child{flex-basis:100%}
- .swipe{display:inline}
 }
 </style>
 <body>
 <div class="shell">
 <header>
 <div class="head-left">
-<div class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="white">
-<rect width="36" height="36" rx="11" fill="#169ce5"/><rect x="7" y="8" width="9" height="20" rx="3"/><rect x="19" y="8" width="10" height="8" rx="3"/><rect x="19" y="19" width="10" height="9" rx="3" fill="#a9eaff"/></svg>SnapBento</div>
-<div>
-<h1>{{if custom}}{{template "t" "custom"}}{{else if ne .Title "Visual review"}}{{.Title}}{{else}}{{template "t" "title"}}{{end}}</h1>
-<p class="scope">{{template "t" "scope"}} · <strong>{{.Scope}}</strong></p>
-</div>
+<h1 class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="white">
+<rect width="36" height="36" rx="11" fill="#169ce5"/><rect x="7" y="8" width="9" height="20" rx="3"/><rect x="19" y="8" width="10" height="8" rx="3"/><rect x="19" y="19" width="10" height="9" rx="3" fill="#a9eaff"/></svg>SnapBento</h1>
+{{if custom}}<p class="custom-title">{{template "t" "custom"}}</p>{{else if ne .Title "Visual review"}}<p class="custom-title">{{.Title}}</p>{{end}}
 </div>
 <div class="langs" role="group" aria-label="{{tr "language"}}"><button lang="ja">日本語</button><button lang="en">English</button></div>
 </header>
@@ -176,11 +167,7 @@ body:not(.interactive) .filters button{pointer-events:none;opacity:1}
 </aside>
 <main class="stage">
 <div class="mob-bar"><button type="button" class="mob-toggle" aria-controls="sidebar" aria-expanded="false">{{template "t" "toggleList"}}</button></div>
-{{if not .Summary}}
-<div class="stage-bar">
-<div class="hint">{{if .Compact}}{{template "t" "compact"}}{{end}}<span class="dot">{{template "t" "pink"}}</span><span class="zoom">{{template "t" "zoom"}}</span><span class="swipe">{{template "t" "swipe"}}</span></div>
-</div>
-{{end}}
+
 {{if not .Cards}}<p role="status" class="empty">{{template "t" "none"}}</p>{{else if and .Compact (not .Summary) (eq .Counts.Unchanged (len .Cards))}}<p role="status" class="empty"><strong>{{template "t" "noChanges"}}</strong><br>{{.Counts.Unchanged}} {{template "t" "omitted"}}</p>{{end}}
 {{range $i, $c := .Cards}}{{if or (not $.Compact) $.Summary (ne $c.Status "unchanged")}}
 <article id="p-{{$i}}" data-idx="{{$i}}" data-status="{{$c.Status}}" tabindex="-1">
