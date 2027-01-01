@@ -51,7 +51,8 @@ Each output directory must be new. The last command assumes a tracked
 `candidate/` directory. Fetch enough history first. Use a branch, tag or commit
 ID and a repository-relative baseline directory. Git reads regular blobs without
 checking out files or invoking a shell. Branch storage works through refs.
-Cloud storage and Maestro capture are outside this MVP.
+For Maestro flows or saved screenshots, see [Maestro snapshots](docs/maestro.md).
+Cloud storage is outside this MVP.
 
 For the first snapshot commit, check the path carefully and opt in explicitly.
 
