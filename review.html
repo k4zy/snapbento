@@ -1,3 +1,7 @@
+{{define "caption"}}<figcaption>{{template "t" .Label}} {{.Width}} × {{.Height}} px</figcaption>
+{{end -}}
+{{define "images"}}<section>{{range .Pictures}}<figure data-kind="{{.Label}}">{{template "caption" .}}<img loading="lazy" width="{{.Width}}" height="{{.Height}}" alt="{{tr .Label}}" src="{{.Small}}"></figure>{{end}}</section>{{end -}}
+{{define "metadata"}}<p>{{range .Pictures}}{{template "t" .Label}} {{.Width}} × {{.Height}} px {{end}}</p><p class="warn">{{template "t" "summary"}}</p>{{end -}}
 {{define "t"}}<span data-i="{{.}}">{{tr .}}</span>{{end -}}
 <!doctype html>
 <html lang="{{locale}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -134,8 +138,9 @@ body:not(.interactive) .filters button{pointer-events:none;opacity:1}
 </div>
 <div class="langs" role="group" aria-label="{{tr "language"}}"><button lang="ja">日本語</button><button lang="en">English</button></div>
 </header>
+{{if .BaselineMissing}}<p class="warn">{{template "t" "noBase"}}</p>{{end}}
 {{if .Problems}}<div class="warn">{{template "t" "incomplete"}}{{range .Problems}}<p>{{.}}</p>{{end}}</div>{{end}}
-{{if .Summary}}<p class="warn">{{template "t" "summary"}}</p>{{end}}
+
 <div class="workspace">
 <aside class="sidebar" id="sidebar" aria-label="{{tr "sidebar"}}">
 <div class="side-head">
@@ -150,7 +155,7 @@ body:not(.interactive) .filters button{pointer-events:none;opacity:1}
 </nav>
 </div>
 <div class="list">
-{{range $i, $c := .Cards}}{{if or (not $.Compact) $.Summary (ne $c.Status "unchanged")}}
+{{range $i, $c := .Cards}}{{if or (not $.Compact) (ne $c.Status "unchanged")}}
 <a class="item" href="#p-{{$i}}" data-idx="{{$i}}" data-status="{{$c.Status}}" data-search="{{$c.Name}} {{$c.ID}} {{$c.Status}}">
 <span class="item-dot" aria-hidden="true"></span>
 <span class="item-body">
@@ -161,23 +166,21 @@ body:not(.interactive) .filters button{pointer-events:none;opacity:1}
 {{end}}{{end}}
 <p role="status" class="list-empty" hidden>{{template "t" "empty"}}</p>
 </div>
-{{if and .Compact (not .Summary) .Counts.Unchanged}}
+{{if and .Compact .Counts.Unchanged}}
 <div class="omitted"><strong>{{.Counts.Unchanged}}</strong> {{template "t" "omitted"}}</div>
 {{end}}
 </aside>
 <main class="stage">
 <div class="mob-bar"><button type="button" class="mob-toggle" aria-controls="sidebar" aria-expanded="false">{{template "t" "toggleList"}}</button></div>
 
-{{if not .Cards}}<p role="status" class="empty">{{template "t" "none"}}</p>{{else if and .Compact (not .Summary) (eq .Counts.Unchanged (len .Cards))}}<p role="status" class="empty"><strong>{{template "t" "noChanges"}}</strong><br>{{.Counts.Unchanged}} {{template "t" "omitted"}}</p>{{end}}
-{{range $i, $c := .Cards}}{{if or (not $.Compact) $.Summary (ne $c.Status "unchanged")}}
+{{if not .Cards}}<p role="status" class="empty">{{template "t" "none"}}</p>{{else if and .Compact (eq .Counts.Unchanged (len .Cards))}}<p role="status" class="empty"><strong>{{template "t" "noChanges"}}</strong><br>{{.Counts.Unchanged}} {{template "t" "omitted"}}</p>{{end}}
+{{range $i, $c := .Cards}}{{if or (not $.Compact) (ne $c.Status "unchanged")}}
 <article id="p-{{$i}}" data-idx="{{$i}}" data-status="{{$c.Status}}" tabindex="-1">
 <div class="stats"><b>{{template "t" $c.Status}}</b>{{if $c.Resized}}{{template "t" "resized"}}{{end}}{{if $c.Changed}}<strong>{{printf "%.2f" $c.Percent}}%</strong> <span>{{$c.Changed}} / {{$c.Total}} {{template "t" "pixels"}}</span>{{end}}</div>
 <h2>{{$c.Name}}</h2>
 <details><summary>{{template "t" "id"}}</summary><small>{{$c.ID}}</small></details>
 {{if $c.Error}}<div class="warn">{{template "t" $c.Issue}}<p>{{template "t" "details"}} · {{$c.Error}}</p></div>{{end}}
-{{if $.Summary}}<p>{{range $c.Pictures}}{{template "t" .Label}} {{.Width}} × {{.Height}} px {{end}}</p>{{else}}
-<section>{{range $c.Pictures}}{{if or (not $.Compact) .Small}}<figure data-kind="{{.Label}}"><figcaption>{{template "t" .Label}} {{.Width}} × {{.Height}} px</figcaption>
-{{if $.Compact}}<img loading="lazy" width="{{.Width}}" height="{{.Height}}" alt="{{tr .Label}}" src="{{.Small}}">{{else}}<img loading="lazy" width="{{.Width}}" height="{{.Height}}" alt="{{tr .Label}}" src="{{.Full}}">{{end}}</figure>{{end}}{{end}}</section>{{end}}
+{{if not $.Compact}}<section>{{range $c.Pictures}}<figure data-kind="{{.Label}}">{{template "caption" .}}<img loading="lazy" width="{{.Width}}" height="{{.Height}}" alt="{{tr .Label}}" src="{{.Full}}"></figure>{{end}}</section>{{else if included $i}}{{template "images" $c}}{{else if $c.Pictures}}{{template "metadata" $c}}{{end}}
 </article>
 {{end}}{{end}}
 </main>
@@ -192,7 +195,7 @@ const articles=[...document.querySelectorAll('article')];
 const cards=new Map(articles.map(c=>[c.dataset.idx,c]));
 const languages=document.querySelectorAll('.langs button'),images=document.querySelectorAll('figure img');
 const listEmpty=document.querySelector('.list-empty'),allCount=document.getElementById('all-count');
-const omittedUnchanged={{if and .Compact (not .Summary)}}{{.Counts.Unchanged}}{{else}}0{{end}};
+const omittedUnchanged={{if .Compact}}{{.Counts.Unchanged}}{{else}}0{{end}};
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let mode='all',activeIdx=null,visible=[],lockUntil=0,raf=0;
 if(omittedUnchanged>0&&allCount)allCount.textContent=items.length;

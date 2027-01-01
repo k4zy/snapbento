@@ -1,0 +1,125 @@
+package main
+
+import (
+	"bytes"
+	"flag"
+	"fmt"
+	"html/template"
+	"regexp"
+	"slices"
+)
+
+const defaultPRBytes = 512 << 10
+
+type prOptions struct {
+	MaxBytes, MaxImages int
+	priority            []*regexp.Regexp
+}
+
+func prFlags(flags *flag.FlagSet) *prOptions {
+	o := new(prOptions)
+	flags.IntVar(&o.MaxBytes, "pr-max-bytes", defaultPRBytes, "maximum pr.html bytes (1–16777216)")
+	flags.IntVar(&o.MaxImages, "pr-max-images", 0, "maximum embedded PR images (0 = unlimited, groups stay intact)")
+	flags.Func("pr-priority", "preview ID regexp to prioritize (repeatable, first match wins)", func(pattern string) error {
+		re, err := regexp.Compile(pattern)
+		if err != nil {
+			return err
+		}
+		o.priority = append(o.priority, re)
+		return nil
+	})
+	return o
+}
+
+func (o *prOptions) validate() error {
+	if o.MaxBytes < 1 || o.MaxBytes > 16<<20 {
+		return fmt.Errorf("--pr-max-bytes must be between 1 and 16777216")
+	}
+	if o.MaxImages < 0 {
+		return fmt.Errorf("--pr-max-images must be nonnegative")
+	}
+	return nil
+}
+
+type prStats struct {
+	MaxBytes, MaxImages, BodyBytes                int
+	EligibleCards, IncludedCards, OmittedCards    int
+	EligibleImages, IncludedImages, OmittedImages int
+	OmittedUnchanged                              int
+}
+
+func (o *prOptions) selectImages(t *template.Template, r report, included []bool, buf *bytes.Buffer) (prStats, error) {
+	s := prStats{MaxBytes: o.MaxBytes, MaxImages: o.MaxImages, OmittedUnchanged: r.Counts.Unchanged}
+	r.Compact = true
+	buf.Reset()
+	if err := t.Execute(buf, r); err != nil {
+		return s, err
+	}
+	size := buf.Len()
+	type candidate struct{ index, priority, rank int }
+	var order []candidate
+	ranks := map[string]int{"changed": 0, "new": 1, "deleted": 2, "error": 3}
+	for i, c := range r.Cards {
+		if c.Status == "unchanged" || len(c.Pictures) == 0 {
+			continue
+		}
+		s.EligibleCards++
+		s.EligibleImages += len(c.Pictures)
+		p := len(o.priority)
+		for j, re := range o.priority {
+			if re.MatchString(c.ID) {
+				p = j
+				break
+			}
+		}
+		order = append(order, candidate{i, p, ranks[c.Status]})
+	}
+	// Comparison already orders ties by ID. Selection never moves anchors.
+	slices.SortStableFunc(order, func(a, b candidate) int {
+		if a.priority != b.priority {
+			return a.priority - b.priority
+		}
+		return a.rank - b.rank
+	})
+	// Measure the same escaped fragments as the page. Only two page passes
+	// are needed, independent of the number of candidates.
+	var fragment bytes.Buffer
+	for _, v := range order {
+		c := r.Cards[v.index]
+		n := len(c.Pictures)
+		if size > o.MaxBytes || o.MaxImages > 0 && n > o.MaxImages-s.IncludedImages {
+			continue
+		}
+		fragment.Reset()
+		if err := t.ExecuteTemplate(&fragment, "metadata", c); err != nil {
+			return s, err
+		}
+		without := fragment.Len()
+		fragment.Reset()
+		if err := t.ExecuteTemplate(&fragment, "images", c); err != nil {
+			return s, err
+		}
+		next := size - without + fragment.Len()
+		if next > o.MaxBytes {
+			continue
+		}
+		included[v.index] = true
+		size = next
+		s.IncludedCards++
+		s.IncludedImages += n
+	}
+	s.OmittedCards = s.EligibleCards - s.IncludedCards
+	s.OmittedImages = s.EligibleImages - s.IncludedImages
+	if size > o.MaxBytes {
+		return s, nil
+	}
+	buf.Reset()
+	if err := t.Execute(buf, r); err != nil {
+		return s, err
+	}
+	if buf.Len() != size {
+		return s, fmt.Errorf("PR size mismatch: measured %d, rendered %d", size, buf.Len())
+	}
+	s.BodyBytes = buf.Len()
+	return s, nil
+}

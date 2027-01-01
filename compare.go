@@ -19,10 +19,12 @@ type counts struct{ Changed, New, Deleted, Unchanged, Error int }
 
 type report struct {
 	Title, Scope     string
+	BaselineMissing  bool `json:",omitempty"`
 	Counts           counts
 	Problems         []string
 	Cards            []card
 	Compact, Summary bool
+	PR               *prStats `json:",omitempty"`
 }
 
 type card struct {
@@ -202,13 +204,21 @@ func index(m manifest) (map[string]entry, error) {
 
 func compare(a, b source) (report, error) {
 	var r report
-	left, e := load(a)
-	if e != nil {
-		return r, e
+	var left manifest
+	var e error
+	_, r.BaselineMissing = a.(missingBaseline)
+	if !r.BaselineMissing {
+		left, e = load(a)
+		if e != nil {
+			return r, e
+		}
 	}
 	right, e := load(b)
 	if e != nil {
 		return r, e
+	}
+	if r.BaselineMissing {
+		left = manifest{Scope: right.Scope, Complete: true}
 	}
 	if left.Scope != right.Scope {
 		return r, errors.New("different capture scopes")

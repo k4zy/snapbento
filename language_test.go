@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -14,15 +15,20 @@ func TestLanguages(t *testing.T) {
 	if run([]string{"compare", "-lang", "xx", "a", "b"}) == nil {
 		t.Fatal("invalid language accepted")
 	}
-	var original []byte
+	var original *report
 	for _, lang := range []string{"auto", "ja", "en"} {
 		check(t, run([]string{"compare", "-out", lang, "-lang", lang, "-title", "Cards", "-title-ja", "カード</script><script>alert(1)</script>", "a", "b"}))
-		data, e := os.ReadFile(lang + "/results.json")
+		data := results(t, lang)
+		info, e := os.Stat(lang + "/pr.html")
 		check(t, e)
-		if original == nil {
-			original = data
+		if data.PR == nil || int(info.Size()) != data.PR.BodyBytes {
+			t.Fatal("wrong localized size")
 		}
-		if !bytes.Equal(data, original) || results(t, lang).Cards[0].Changed != 5 {
+		data.PR.BodyBytes = 0
+		if original == nil {
+			original = &data
+		}
+		if !reflect.DeepEqual(data, *original) || data.Cards[0].Changed != 5 {
 			t.Fatal("language changed comparison")
 		}
 		for _, name := range []string{"index.html", "pr.html"} {
