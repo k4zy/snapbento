@@ -9,7 +9,7 @@ description: >-
 
 # SnapBento Visual Review Design System
 
-SnapBento's review report is an offline, self-contained visual inspection tool used in pull requests and local engineering workflows. Its aesthetic is **air-light, approachable, and precision-focused**: inspired by nani.now's friendly sky-tinted canvas and rounded geometry, refined with senior editorial discipline so the user's screenshots (Before / After / Diff) remain the undisputed focal point.
+SnapBento's review report is an offline, self-contained visual inspection tool used in pull requests and local engineering workflows. Its aesthetic is **air-light, approachable, and precision-focused**: rooted in nani.now's friendly rounded geometry, now paired with the user-selected GitHub Primer-inspired neutral palette so the user's screenshots (Before / After / Diff) remain the undisputed focal point.
 
 ## Baseline Token Extraction (v0.1.1)
 
@@ -30,32 +30,32 @@ Extracted from `review.html` on `main` prior to refinement:
 
 ## 1. Color Tokens
 
-The refined palette preserves the friendly sky canvas and signature SnapBento blue/pink semantics while sharpening contrast, adding explicit border tokens for crisp surface separation, and deepening muted ink for effortless Japanese/English legibility (WCAG AA+ >= 6:1 on canvas and white).
+The selected palette uses a cool neutral canvas, white surfaces and blue accents inspired by [Primer functional colors](https://primer.style/product/primitives/color/). Semantic diff pink and error red remain distinct. Relevant text/background pairs meet at least 4.5:1 contrast; muted ink remains highly legible. The actual pixel diff data and all layout, motion and interaction mechanics remain unchanged.
 
 ```yaml
 colors:
-  canvas: "#edf7ff"
+  canvas: "#f6f8fa"
   surface: "#ffffff"
-  surfaceSoft: "#f3f7fb"
-  surfaceFrame: "#f8fbfd"
-  controlTrack: "#dcecf9"
-  border: "#d7e5f0"
-  borderSubtle: "#e3edf5"
-  borderStrong: "#bfd6e8"
-  ink: "#101c26"
-  muted: "#4a5d6b"
-  accent: "#006099"
-  accentSoft: "#e4f4ff"
-  accentBorder: "#b8dff8"
-  focus: "#0773bd"
-  diff: "#e51b55"
-  diffSoft: "#fff3f6"
-  diffBorder: "#f3c7d4"
-  danger: "#982041"
-  dangerSoft: "#fff1f4"
-  dangerBorder: "#f2c6d2"
-  brandPrimary: "#169ce5"
-  brandHighlight: "#a9eaff"
+  surfaceSoft: "#f6f8fa"
+  surfaceFrame: "#fbfcfd"
+  controlTrack: "#eaeef2"
+  border: "#d0d7de"
+  borderSubtle: "#d8dee4"
+  borderStrong: "#afb8c1"
+  ink: "#1f2328"
+  muted: "#59636e"
+  accent: "#0969da"
+  accentSoft: "#ddf4ff"
+  accentBorder: "#a6d7f8"
+  focus: "#0969da"
+  diff: "#ba174d"
+  diffSoft: "#ffeff3"
+  diffBorder: "#efc6d0"
+  danger: "#a40e26"
+  dangerSoft: "#ffebe9"
+  dangerBorder: "#ffc1c0"
+  brandPrimary: "#0969da"
+  brandHighlight: "#b6e3ff"
 ```
 
 ## 2. Typography
