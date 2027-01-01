@@ -31,6 +31,7 @@ var labels = map[string][2]string{
 	"filters":    {"Filter previews", "プレビューの絞り込み"},
 	"language":   {"Language", "表示言語"},
 	"empty":      {"No matches. Try another name or filter.", "見つかりませんでした。検索語や絞り込みを変えてみてください。"},
+	"noChanges":  {"No visual differences.", "画像の差分はありません。"},
 	"none":       {"No previews to compare.", "比較できるプレビューがありません。"},
 	"close":      {"Close", "閉じる"},
 	"large":      {"Enlarged preview", "拡大プレビュー"},

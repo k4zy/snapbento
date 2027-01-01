@@ -181,7 +181,7 @@ body:not(.interactive) .filters button{pointer-events:none;opacity:1}
 <div class="hint">{{if .Compact}}{{template "t" "compact"}}{{end}}<span class="dot">{{template "t" "pink"}}</span><span class="zoom">{{template "t" "zoom"}}</span><span class="swipe">{{template "t" "swipe"}}</span></div>
 </div>
 {{end}}
-{{if not .Cards}}<p role="status" class="empty">{{template "t" "none"}}</p>{{end}}
+{{if not .Cards}}<p role="status" class="empty">{{template "t" "none"}}</p>{{else if and .Compact (not .Summary) (eq .Counts.Unchanged (len .Cards))}}<p role="status" class="empty"><strong>{{template "t" "noChanges"}}</strong><br>{{.Counts.Unchanged}} {{template "t" "omitted"}}</p>{{end}}
 {{range $i, $c := .Cards}}{{if or (not $.Compact) $.Summary (ne $c.Status "unchanged")}}
 <article id="p-{{$i}}" data-idx="{{$i}}" data-status="{{$c.Status}}" tabindex="-1">
 <div class="stats"><b>{{template "t" $c.Status}}</b>{{if $c.Resized}}{{template "t" "resized"}}{{end}}{{if $c.Changed}}<strong>{{printf "%.2f" $c.Percent}}%</strong> <span>{{$c.Changed}} / {{$c.Total}} {{template "t" "pixels"}}</span>{{end}}</div>

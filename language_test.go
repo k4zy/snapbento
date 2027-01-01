@@ -93,3 +93,16 @@ func TestCompactOmitsUnchangedGhosts(t *testing.T) {
 		}
 	}
 }
+
+func TestCompactAllUnchangedNotice(t *testing.T) {
+	setup(t)
+	fixture(t, "a/same.png", 2, 2, 1)
+	fixture(t, "b/same.png", 2, 2, 1)
+	check(t, run([]string{"compare", "-out", "out", "a", "b"}))
+	compact, err := os.ReadFile("out/pr.html")
+	check(t, err)
+	markup, _, _ := strings.Cut(string(compact), "<script>")
+	if !strings.Contains(markup, `class="empty"><strong><span data-i="noChanges">No visual differences.</span>`) || strings.Contains(markup, "<article ") {
+		t.Fatal("all-unchanged compact report lacks a visible no-difference notice")
+	}
+}
