@@ -35,6 +35,7 @@ def build(version, output):
         sys.exit("v0.1.0 uses the original snapbento archive layout")
     output.mkdir()
     shutil.copyfile("install.sh", output / "install.sh")
+    shutil.copyfile("LICENSE", output / "LICENSE")
     with tempfile.TemporaryDirectory() as tmp:
         for system in ("darwin", "linux", "windows"):
             for arch in ("amd64", "arm64"):

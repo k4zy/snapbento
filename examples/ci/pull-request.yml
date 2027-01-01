@@ -13,9 +13,7 @@ jobs:
     with:
       target: ':app@debug'
       baseline: snapshots
-      version: v0.1.1
-    secrets:
-      SNAPBENTO_TOKEN: ${{ secrets.SNAPBENTO_TOKEN }}
+      version: v0.1.3
 
   publish:
     needs: review

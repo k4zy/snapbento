@@ -9,11 +9,10 @@ steps:
             work=$(mktemp -d)
             (
               cd "$work"
-              export GH_TOKEN="${SNAPBENTO_TOKEN:?private release read token required}"
-              gh release download v0.1.1 -R k4zy/snapbento -p install.sh
-              bash install.sh --version v0.1.1 --bin-dir "$work/bin"
+              curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL \
+                -o install.sh https://github.com/k4zy/snapbento/releases/download/v0.1.3/install.sh
+              bash install.sh --version v0.1.3 --bin-dir "$work/bin"
             )
-            unset SNAPBENTO_TOKEN GH_TOKEN
             cd "$BITRISE_SOURCE_DIR"
             test "$(git rev-parse --is-shallow-repository)" = false
             test "$(android --no-metrics --version)" = 1.1.17205650

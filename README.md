@@ -3,6 +3,19 @@
 Compare Android Compose previews or PNG directories in one offline HTML report.
 Go 1.25+ and the standard library. Git is needed for ref baselines. No dedicated screenshot tests or running emulator for the Android example.
 
+## Install
+
+macOS / Linux (no GitHub account required for public releases):
+
+```bash
+curl -fsSL https://github.com/k4zy/snapbento/releases/download/v0.1.3/install.sh | bash -s -- --version v0.1.3
+export PATH="$HOME/.local/bin:$PATH"
+bnt --version
+```
+
+[Download macOS, Linux or Windows binaries](https://github.com/k4zy/snapbento/releases).
+See [installation and verification](docs/install.md).
+
 ## Capture your app
 
 From a trusted Android project root with Android CLI 1.1.17205650 and
@@ -17,7 +30,7 @@ bnt compare -git origin/main -merge-base snapshots candidate
 ```
 
 [Set up a baseline, GitHub Actions or Bitrise](docs/ci.md), including
-installation for the planned private v0.1.1 release. See
+installation from the public release. See
 [installation and compatibility](docs/install.md) for the `snapbento` alias
 and v0.1.0 pins. Capture calls Android directly for one list and one batch render. It needs neither Python nor an emulator.
 Only use a successful capture with `Complete: true` as a baseline.
@@ -131,3 +144,7 @@ the top-left aligned union. No perceptual tolerance or color profile conversion.
   This example trusts same-repo contributors who can change the workflow
   and the uploaded HTML. For untrusted branches, require approval and a
   trusted publishing workflow. Never run PR code with publish credentials.
+
+## License
+
+[MIT](LICENSE). The [Now in Android example](examples/nia/NOTICE) retains its upstream Apache-2.0 license.
